@@ -1,4 +1,8 @@
 package com.example.comenzi.service
+
+import android.location.Location
+import com.example.comenzi.views.EditUIState
+
 data class LoginRequest(val username: String,val password:String)
 data class SignupRequest(val username:String,val password: String,val email:String)
 data class LoginResponse(val message:String,val jwt:String? ,val id:Long?)
@@ -11,6 +15,40 @@ data class ProductDTO(
     val quantity:Int?,
     val restaurant:Long
 )
+fun Location.toDTO() = LocationDTO(latitude = latitude, longitude = longitude)
+data class LocationDTO(
+    val latitude: Double= 0.0,
+    val longitude:Double= 0.0
+)
+data class RestaurantDTO(
+    val id:Long,
+    val name:String,
+    val adress:String,
+    val location: LocationDTO,
+    val image:String?,
+    val products:List<ProductDTO>,
+    val ownerId:Long
+)
+sealed interface RestaurantEditResponse{
+    data class GoodResponse(
+        val message:String,
+        val data: RestaurantDTO?
+    ): RestaurantEditResponse
+    data class BadResponse(
+        val restaurantId:Long,
+        val message:String
+    ): RestaurantEditResponse
+}
+data class SingleRestaurantResponse(
+    val message:String,
+    val data: RestaurantDTO?
+)
+data class RestaurantPageResponse(
+    var restaurants:List<RestaurantDTO>,
+    val page:Int,
+    val totalPages: Int,
+    val last: Boolean
+)
 data class OrderDTO(
     val id:Long,
     val orderTime:String,
@@ -22,4 +60,11 @@ data class OrderHistoryResponse(
     val page:Int,
     val totalPages:Int,
     val last: Boolean
+)
+fun RestaurantDTO.toEditState() = EditUIState(
+    name = name,
+    adress=adress,
+    location = location,
+    image=image,
+    products=products ?: emptyList()
 )
