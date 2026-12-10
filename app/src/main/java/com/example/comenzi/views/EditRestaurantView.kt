@@ -106,10 +106,10 @@ data class ProductEditUIState(
     val price:Long? get() = priceText.toLongOrNull()
 }
 fun ProductEditUIState.canSubmit(original: ProductDTO): Boolean {
-    val p = price ?: return false                        // preț invalid → nu
-    if (name.isBlank() || p <= 0) return false           // backend-ul ignoră prețul 0
+    val p = price ?: return false
+    if (name.isBlank() || p <= 0) return false
     if (status == EditStatus.Loading) return false
-    return name != original.name || p != original.price  // ajunge să se fi schimbat un câmp
+    return name != original.name || p != original.price
 }
 fun ProductDTO.toProductEditUIState(): ProductEditUIState = ProductEditUIState(
     name = name,
@@ -117,7 +117,6 @@ fun ProductDTO.toProductEditUIState(): ProductEditUIState = ProductEditUIState(
     priceText = price.toString(),
     status = EditStatus.Idle
 )
-// pornim de la produsul original si schimbam doar ce se poate edita aici
 fun ProductEditUIState.toProductDTO(original: ProductDTO) =
     original.copy(name = name, price = price ?: original.price)
 class EditProductViewModel(
@@ -134,7 +133,6 @@ class EditProductViewModel(
     }
     fun canSubmit(): Boolean = _state.value.canSubmit(product)
     fun onPriceChanged(v:String){
-        // doar cifre; "" e voie, ca sa poti sterge tot campul
         if (v.all { it.isDigit() })
             _state.update { it.copy(priceText = v, status = EditStatus.Idle) }
     }

@@ -1,24 +1,44 @@
 package com.example.comenzi.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
 import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.views.SearchPageView
 
@@ -31,48 +51,119 @@ fun SearchPageScreen(
     //sa verifice in view daca e ultima ? da -> incarca urmatoarea pagina din backend
     // nu? atunci lasa asa UI-ul si nu fa niciun apel
     // ca structura lista de rows care sa contina: imaginea restaurantului,numele (daca apasa pe el utilizatorul deschide edit page)
-    val state = rememberScrollState()
-    val items = remember {
-        vm.getRestaurants(true)
+    val searchState by vm.state.collectAsState()
+    val scroll = rememberScrollState()
+    LaunchedEffect(Unit) {
+        vm.triggerQuery()
     }
-    val loadRestaurantById:(Long) -> Unit = { id: Long -> onEditPageAccessed(id) }
-    println(items)
-    LaunchedEffect(Unit) { state.animateScrollTo(100) }
+    val items = searchState.response
     Column(
         modifier = Modifier
                     .fillMaxSize()
                     .wrapContentSize(Alignment.TopCenter)
-                    .verticalScroll(state)
+                    .verticalScroll(scroll)
+                    .padding(1.dp)
+                    .background(color = Color(red=0,green=100, blue = 0))
     ) {
         for(it in items.restaurants){
             Row(
-                Modifier.fillMaxSize()
-                        .padding(24.dp)
+                Modifier.fillMaxWidth()
+                        .padding(2.dp)
+                        .background(
+                            color=Color.Blue,
+                            shape = RectangleShape
+                        )
             ) {
-                Text(
-                    "restaurant ${it.name}", modifier = Modifier
-                        .padding(3.dp)
-                        .height(100.dp)
-                        .fillMaxHeight(1f)
-                )
+                Column() {
+                    Text(
+                        it.name, modifier = Modifier
+                            .padding(3.dp)
+                            .height(100.dp)
+                            .fillMaxHeight(1f)
+                    )
+                    AsyncImage(
+                        model = imageUrl(it.image),
+                        contentDescription = it.name,
+                        modifier = Modifier.wrapContentSize(Alignment.TopCenter),
+                        alignment = Alignment.TopCenter,
+                        contentScale = ContentScale.Crop,
+                    )
+                }
                 Button(
-                    onClick = { loadRestaurantById(it.id) },
+                    onClick = { onEditPageAccessed(it.id) },
                     shape = ButtonDefaults.shape,
-                    enabled = true
+                    enabled = true,
+                    contentPadding = PaddingValues(2.dp),
+                    modifier = Modifier.wrapContentSize(Alignment.BottomStart)
                 ) {
-                    Text("Modify restaurant", Modifier.padding(24.dp))
+                    Text("Modify restaurant", Modifier.padding(24.dp)
+                    )
                 }
             }
             Column(
 
             ) {
                 for(product in it.products){
-                    Text(
-                        "restaurant ${product.name}", modifier = Modifier
-                            .padding(3.dp)
-                            .height(75.dp)
-                            .fillMaxHeight(1f)
-                    )
+                    Row(
+                        modifier = Modifier.padding(10.dp)
+                            .fillMaxWidth(1f)
+                            .background(
+                                color = Color.Yellow,
+                                shape = CircleShape
+                            )
+                            .clip(RoundedCornerShape(25.dp))
+                    ) {
+                        AsyncImage(
+                            model = imageUrl(product.image),
+                            contentDescription = product.name,
+                            modifier = Modifier.wrapContentSize(Alignment.CenterStart)
+                                               .border(
+                                                    width = 0.dp,
+                                                    color= Color.Red,
+                                                    shape= CircleShape)
+                                               .height(60.dp)
+                                               .width(100.dp),
+                            alignment = Alignment.CenterStart,
+                            contentScale = ContentScale.FillBounds,
+                        )
+                        Column(
+                            modifier = Modifier.wrapContentSize(Alignment.Center),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            val mod = Modifier
+                                .wrapContentSize(Alignment.TopCenter)
+                                .padding(3.dp)
+                                .height(30.dp)
+                                .fillMaxWidth()
+                                .fillMaxHeight(1f)
+                            Column (
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    product.name,
+                                    modifier = mod.padding(end=50.dp),
+                                    style = TextStyle
+                                        (
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        textAlign = TextAlign.End,
+                                        fontSize = TextUnit(value = 3.5f, type = TextUnitType.Em)
+                                    )
+                                )
+                                Text(
+                                    "${product.price} RON",
+                                    modifier = mod.padding(end=50.dp),
+                                    style = TextStyle
+                                        (
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        textAlign = TextAlign.End,
+                                        fontSize = TextUnit(value = 3.5f, type = TextUnitType.Em)
+                                    )
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }

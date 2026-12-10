@@ -57,14 +57,14 @@ class AppViewModel: ViewModel(){
                 if(id==null)
                     AppContainer.restaurantsRepository.firstOwned()
                 else
-                    AppContainer.restaurantsRepository.getById(id)
+                    AppContainer.restaurantsRepository.getById(id).data   // .data = restaurantul din raspuns
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 null    // eroare de retea/server -> mergem pe fallback
             }
             val event = if (restaurant != null) {
-                            NavEvent.OpenRestaurant(restaurant as RestaurantDTO)
+                            NavEvent.OpenRestaurant(restaurant)
                         }
                         else
                             NavEvent.LoggedIn
@@ -118,7 +118,7 @@ fun App(modifier: Modifier= Modifier,
             }
             Screen.SearchPage -> {
                 SearchPageScreen(
-                    onEditPageAccessed = { app.openRestaurant() }
+                    onEditPageAccessed = { id -> app.openRestaurant(id) }
                 )
             }
         }

@@ -37,7 +37,6 @@ class SearchPageView(
     )
     val state = _state.asStateFlow()
     fun triggerQuery(){
-        // .value.status = statusul din cutie (nu cutia insasi)
         if(_state.value.status != SearchStatus.Loading && !_state.value.response.last){
             _state.update { it.copy(status= SearchStatus.Loading) }
             viewModelScope.launch {
@@ -46,7 +45,6 @@ class SearchPageView(
                         page=_state.value.response.page+1,
                         size = _state.value.response.size
                     )
-                    // pagina noua se ADAUGA la ce aveam deja, nu le inlocuieste
                     _state.update {
                         it.copy(response = found.copy(restaurants = it.response.restaurants + found.restaurants))
                     }

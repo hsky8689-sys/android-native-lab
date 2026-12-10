@@ -20,8 +20,9 @@ interface AuthApi{
     suspend fun signup(@Body body:SignupRequest): SignupResponse
 }
 interface RestaurantsApi{
-    @GET("restaurants/{id}")
-    suspend fun getById(@Path("id") id: Long): SingleRestaurantResponse
+    // backend: GET /restaurants?id=5
+    @GET("restaurants")
+    suspend fun getById(@Query("id") id: Long): SingleRestaurantResponse
     @PUT("restaurants/{id}")
     suspend fun update(
         @Path("id") id:Long,

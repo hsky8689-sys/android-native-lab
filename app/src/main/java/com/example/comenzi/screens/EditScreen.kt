@@ -4,12 +4,14 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -50,7 +52,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
-const val BASE_URL = "http://10.0.2.2:8080/"
+const val BASE_URL = "http://192.168.100.4:8080/"
 //TODO IMAGE
 fun imageUrl(path: String?): String? = when {
     path.isNullOrBlank() -> null
@@ -170,17 +172,23 @@ fun EditProductScreen(
     val state by vm.state.collectAsState()
     val status = state.status
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        modifier = Modifier
+                        .height(35.dp)
+                        .fillMaxHeight()
+                        .fillMaxWidth()
+                        .padding(vertical = 1.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AsyncImage(
             model=imageUrl(state.image),
-            contentDescription = state.name,
-            contentScale = ContentScale.Crop,
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
             modifier = Modifier
-                .size(72.dp)
-                .clip(RoundedCornerShape(8.dp))
+                        .height(15.dp)
+                        .fillMaxHeight()
+                        .fillMaxWidth()
+                        .clip(CircleShape)
         )
         Column(
             modifier = Modifier.weight(1f),
