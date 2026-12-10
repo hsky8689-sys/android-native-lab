@@ -41,7 +41,7 @@ class AppViewModel: ViewModel(){
         if(event == NavEvent.Logout) Session.token=null;
         // PROVIZORIU: dupa login sarim direct pe primul restaurant al userului logat
         if(event == NavEvent.LoggedIn) {
-            openFirstOwnedRestaurant()
+            //openFirstOwnedRestaurant()
             return
         }
         _screen.update { it.next(event) }

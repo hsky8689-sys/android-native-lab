@@ -61,6 +61,44 @@ data class OrderHistoryResponse(
     val totalPages:Int,
     val last: Boolean
 )
+/*
+"message", message,
+itemsKey, page.getContent(),
+"page", page.getNumber(),
+"size", page.getSize(),
+"totalPages", page.getTotalPages(),
+"totalElements", page.getTotalElements(),
+"last", page.isLast());
+*/
+sealed class QueryResponse
+{
+    abstract val message:String
+    abstract val page:Int
+    abstract val size:Int
+    abstract val totalPages:Int
+    abstract val totalElements:Int
+    abstract val last: Boolean
+}
+data class RestaurantsQueryResponse(
+    override val message: String,
+    val restaurants:List<RestaurantDTO>,
+    override val page: Int,
+    override val size: Int,
+    override val totalPages: Int,
+    override val totalElements: Int,
+    override val last: Boolean
+): QueryResponse()
+fun makeDefaultRestaurantResponse(): RestaurantsQueryResponse =
+    RestaurantsQueryResponse(message = "could not retrieve data", restaurants = emptyList(), page = -1, size = -1, totalPages = 0, totalElements = 0, last = false)
+data class OrdersQueryResponse(
+    override val message: String,
+    val orders:List<RestaurantDTO>,
+    override val page: Int,
+    override val size: Int,
+    override val totalPages: Int,
+    override val totalElements: Int,
+    override val last: Boolean
+): QueryResponse()
 fun RestaurantDTO.toEditState() = EditUIState(
     name = name,
     adress=adress,

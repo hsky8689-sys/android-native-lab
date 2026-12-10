@@ -30,7 +30,7 @@ interface RestaurantsApi{
     suspend fun ownedByMe(
         @Query("page") page: Int = 0,
         @Query("size") size: Int = 10
-    ): RestaurantPageResponse
+    ): RestaurantsQueryResponse
 }
 interface OrdersApi{
     @GET("orders/history")

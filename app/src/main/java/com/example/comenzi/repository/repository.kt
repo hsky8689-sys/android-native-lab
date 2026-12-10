@@ -6,10 +6,11 @@ import com.example.comenzi.service.Network
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.RestaurantEditResponse
 import com.example.comenzi.service.RestaurantsApi
+import com.example.comenzi.service.RestaurantsQueryResponse
 import com.example.comenzi.service.Session
 import com.example.comenzi.service.SignupRequest
 import com.example.comenzi.service.SingleRestaurantResponse
-import kotlinx.serialization.builtins.serializer
+import com.example.comenzi.service.makeDefaultRestaurantResponse
 import retrofit2.HttpException
 
 class InvalidCredentialsException: Exception("Wrong credentials")
@@ -21,6 +22,7 @@ interface RestaurantRepository {
     suspend fun getById(id: Long): SingleRestaurantResponse
     suspend fun editRestaurant(dto: RestaurantDTO): RestaurantEditResponse
     suspend fun firstOwned(): RestaurantDTO?
+    suspend fun userRestaurants(): RestaurantsQueryResponse;
     /*RESTU TODO
     suspend fun searchRestaurants()
     suspend fun editRestaurantImage()
@@ -45,6 +47,15 @@ class HttpRestaurantsRepository(private val api: RestaurantsApi): RestaurantRepo
     }
     override suspend fun firstOwned(): RestaurantDTO? =
         api.ownedByMe(size = 1).restaurants.firstOrNull()
+
+    override suspend fun userRestaurants(): RestaurantsQueryResponse {
+        try {
+            return api.ownedByMe()
+        }catch (e: HttpException){
+            if(e.code()==404)throw InvalidCredentialsException()
+        }
+        return makeDefaultRestaurantResponse();
+    }
 }
 class HttpAuthRepository(private val api: AuthApi):
     AuthRepository{
