@@ -37,10 +37,14 @@ class SearchPageView(
     )
     val state = _state.asStateFlow()
     fun triggerQuery(){
-        if(_state != SearchStatus.Loading){
+        if(_state != SearchStatus.Loading && !_state.value.response.last){
+            _state.update { it.copy(status= SearchStatus.Loading) }
             viewModelScope.launch {
                 val result = try{
-                    val found = repo.userRestaurants()
+                    val found = repo.userRestaurants(
+                        page=_state.value.response.page+1,
+                        size = _state.value.response.size
+                    )
                     _state.update { it.copy(response = found) }
                     SearchStatus.Finished
                 }catch (e: CancellationException){
@@ -59,7 +63,14 @@ class SearchPageView(
             }
         }
     }
-    fun getRestaurants(): RestaurantsQueryResponse{
+    fun getRestaurants(trigger: Boolean=false): RestaurantsQueryResponse{
+        try {
+            if (trigger) {
+                triggerQuery()
+            }
+        }catch (e: Exception){
+            print("Exceptie la primul fetch ${e.message}")
+        }
         return state.value.response;
     }
 }

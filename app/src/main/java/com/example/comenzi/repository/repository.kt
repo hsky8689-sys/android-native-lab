@@ -22,7 +22,7 @@ interface RestaurantRepository {
     suspend fun getById(id: Long): SingleRestaurantResponse
     suspend fun editRestaurant(dto: RestaurantDTO): RestaurantEditResponse
     suspend fun firstOwned(): RestaurantDTO?
-    suspend fun userRestaurants(): RestaurantsQueryResponse;
+    suspend fun userRestaurants(page:Int?,size:Int?): RestaurantsQueryResponse;
     /*RESTU TODO
     suspend fun searchRestaurants()
     suspend fun editRestaurantImage()
@@ -48,9 +48,11 @@ class HttpRestaurantsRepository(private val api: RestaurantsApi): RestaurantRepo
     override suspend fun firstOwned(): RestaurantDTO? =
         api.ownedByMe(size = 1).restaurants.firstOrNull()
 
-    override suspend fun userRestaurants(): RestaurantsQueryResponse {
+    override suspend fun userRestaurants(page:Int?,size:Int?): RestaurantsQueryResponse {
         try {
-            return api.ownedByMe()
+            if(page==null && size==null)
+                return api.ownedByMe()
+            return api.ownedByMe(page = page!!,size = size!!)
         }catch (e: HttpException){
             if(e.code()==404)throw InvalidCredentialsException()
         }

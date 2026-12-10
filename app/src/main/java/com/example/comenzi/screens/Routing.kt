@@ -12,6 +12,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.Session
+import com.example.comenzi.views.SearchPageView
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,10 +26,13 @@ sealed interface Screen{
     data object SearchPage : Screen
     data class EditRestaurant(val restaurant: RestaurantDTO): Screen
 }
+fun Screen.EditRestaurant.getRestaurant(): RestaurantDTO = restaurant;
 sealed interface NavEvent{
     data object LoggedIn: NavEvent
     data class Open(val id:Long): NavEvent
-    data class OpenRestaurant(val restaurant: RestaurantDTO): NavEvent
+    data class OpenRestaurant(val restaurant: RestaurantDTO): NavEvent {
+    }
+
     data object Saved: NavEvent
     data object Back: NavEvent
     data object Logout: NavEvent
@@ -39,24 +43,31 @@ class AppViewModel: ViewModel(){
 
     fun send(event: NavEvent){
         if(event == NavEvent.Logout) Session.token=null;
-        // PROVIZORIU: dupa login sarim direct pe primul restaurant al userului logat
-        if(event == NavEvent.LoggedIn) {
-            //openFirstOwnedRestaurant()
+        //PROVIZORIU: dupa login sarim direct pe primul restaurant al userului logat
+        /*if(event == NavEvent.LoggedIn) {
+            openRestaurant()
             return
-        }
+        }*/
         _screen.update { it.next(event) }
     }
 
-    private fun openFirstOwnedRestaurant(){
+    fun openRestaurant(id:Long?=null){
         viewModelScope.launch {
             val restaurant = try {
-                AppContainer.restaurantsRepository.firstOwned()
+                if(id==null)
+                    AppContainer.restaurantsRepository.firstOwned()
+                else
+                    AppContainer.restaurantsRepository.getById(id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 null    // eroare de retea/server -> mergem pe fallback
             }
-            val event = if (restaurant != null) NavEvent.OpenRestaurant(restaurant) else NavEvent.LoggedIn
+            val event = if (restaurant != null) {
+                            NavEvent.OpenRestaurant(restaurant as RestaurantDTO)
+                        }
+                        else
+                            NavEvent.LoggedIn
             _screen.update { it.next(event) }
         }
     }
@@ -77,24 +88,39 @@ fun Screen.next(event: NavEvent): Screen = when(this){
         else -> this
     }
     Screen.SearchPage -> when(event){
-        NavEvent.Saved, NavEvent.Back -> Screen.OrderHistory
+        NavEvent.Saved,
+        NavEvent.Back -> Screen.OrderHistory
+        is NavEvent.OpenRestaurant -> Screen.EditRestaurant(event.restaurant)
         else -> this
     }
 }
 @Composable
-fun App(modifier: Modifier= Modifier,app:AppViewModel = viewModel()){
+fun App(modifier: Modifier= Modifier,
+        app: AppViewModel = viewModel()){
     val screen by app.screen.collectAsState()
     BackHandler(enabled = screen is Screen.EditRestaurant) {
         app.send(event = NavEvent.Back)
     }
     Box(modifier){
         when(val s = screen){
-            Screen.Login -> LoginScreen(onLoggedIn = {
-                app.send(NavEvent.LoggedIn)
-            })
-            is Screen.EditRestaurant -> RestaurantEditScreen(restaurant = s.restaurant)
-            Screen.OrderHistory -> HistoryScreen()
-            Screen.SearchPage -> SearchPageScreen()
+            Screen.Login -> {
+                LoginScreen(onLoggedIn = {
+                    app.send(NavEvent.LoggedIn)
+                })
+            }
+            is Screen.EditRestaurant -> {
+                RestaurantEditScreen(
+                    restaurant = s.restaurant
+                )
+            }
+            Screen.OrderHistory -> {
+                HistoryScreen()
+            }
+            Screen.SearchPage -> {
+                SearchPageScreen(
+                    onEditPageAccessed = { app.openRestaurant() }
+                )
+            }
         }
     }
 }
