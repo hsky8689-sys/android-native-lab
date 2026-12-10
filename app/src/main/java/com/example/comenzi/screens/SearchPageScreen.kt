@@ -32,8 +32,11 @@ fun SearchPageScreen(
     // nu? atunci lasa asa UI-ul si nu fa niciun apel
     // ca structura lista de rows care sa contina: imaginea restaurantului,numele (daca apasa pe el utilizatorul deschide edit page)
     val state = rememberScrollState()
-    val items = remember { vm.getRestaurants(true) }
+    val items = remember {
+        vm.getRestaurants(true)
+    }
     val loadRestaurantById:(Long) -> Unit = { id: Long -> onEditPageAccessed(id) }
+    println(items)
     LaunchedEffect(Unit) { state.animateScrollTo(100) }
     Column(
         modifier = Modifier

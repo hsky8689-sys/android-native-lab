@@ -3,12 +3,16 @@ package com.example.comenzi.screens
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -25,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,13 +39,12 @@ import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
+import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestauranViewModel
 import com.example.comenzi.views.EditStatus
-import com.example.comenzi.views.canSubmit
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.tileprovider.tilesource.XYTileSource
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
@@ -105,9 +110,10 @@ fun RestaurantEditScreen(
     val restaurant = vm.convertToRestaurant()
     val status = state.status
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize()
+                           .verticalScroll(rememberScrollState())
+                           .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
     ){
         OutlinedTextField(
             value = restaurant.name,
@@ -116,28 +122,31 @@ fun RestaurantEditScreen(
             label = { Text("Name:") }
         )
         OutlinedTextField(
-            value = restaurant.adress,
+            value = state.adress,
             singleLine = true,
             onValueChange = vm::onAdressChange,
             label = { Text("Adress:") }
         )
         AsyncImage(
-            model = imageUrl(restaurant.image),
-            contentDescription = restaurant.name,
+            model = imageUrl(state.image),
+            contentDescription = state.name,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)),
         )
         LocationPicker(
-            initial = restaurant.location,
+            initial = state.location,
             onPick = vm::onLocationChange,
             modifier = Modifier.focusGroup()
         )
-        /*
-        restaurant.products.map { p->
-            EditProductScreen(p)
-        }*/
+        state.products.forEach {
+            p -> key(p.id)
+            {
+                EditProductScreen(p)
+            }
+        }
+
         Button(onClick=vm::submit,
-               enabled=true
+               enabled=vm.canSubmit()
             ){
             if(status == EditStatus.Loading)
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
@@ -152,8 +161,61 @@ fun RestaurantEditScreen(
 
 @Composable
 fun EditProductScreen(
-    product: ProductDTO
+    product: ProductDTO,
+    vm: EditProductViewModel = viewModel(key = "product-${product.id}")
+    {
+        EditProductViewModel(product=product)
+    }
 ){
-    //TODO
-    Text(product.name)
+    val state by vm.state.collectAsState()
+    val status = state.status
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        AsyncImage(
+            model=imageUrl(state.image),
+            contentDescription = state.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = state.name,
+                singleLine = true,
+                onValueChange = vm::onNameChanged,
+                label = { Text("Name:") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            OutlinedTextField(
+                value = state.priceText,
+                singleLine = true,
+                onValueChange = vm::onPriceChanged,
+                label = { Text("Price:") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth()
+            )
+            Button(onClick = vm::submit, enabled = vm.canSubmit())
+            {
+                if(status == EditStatus.Loading)
+                    CircularProgressIndicator(
+                        Modifier.size(18.dp),
+                        strokeWidth = 2.dp
+                    )
+                else Text("Edit")
+            }
+            // sub buton, nu in el
+            when (status) {
+                is EditStatus.Error -> Text(status.message, color = MaterialTheme.colorScheme.error)
+                EditStatus.Edited -> Text("Salvat", color = MaterialTheme.colorScheme.primary)
+                else -> {}
+            }
+        }
+    }
 }

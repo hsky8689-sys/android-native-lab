@@ -3,7 +3,7 @@ package com.example.comenzi.views
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.comenzi.repository.InvalidCredentialsException
-import com.example.comenzi.repository.RestaurantRepository
+import com.example.comenzi.repository.RestaurantsRepository
 import com.example.comenzi.service.RestaurantsQueryResponse
 import com.example.comenzi.service.makeDefaultRestaurantResponse
 import kotlinx.coroutines.CancellationException
@@ -28,7 +28,7 @@ data class SearchUIState (
   val status: SearchStatus = SearchStatus.Idle
 );
 class SearchPageView(
-    private val repo: RestaurantRepository
+    private val repo: RestaurantsRepository
 ): ViewModel(){
     private val _state = MutableStateFlow(
         SearchUIState(

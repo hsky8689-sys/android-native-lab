@@ -1,7 +1,8 @@
 package com.example.comenzi.service
 
 import android.location.Location
-import com.example.comenzi.views.EditUIState
+import com.example.comenzi.service.ProductResponse.ProductImageResponse
+import com.example.comenzi.views.RestaurantEditUIState
 
 data class LoginRequest(val username: String,val password:String)
 data class SignupRequest(val username:String,val password: String,val email:String)
@@ -96,10 +97,25 @@ data class OrdersQueryResponse(
     override val totalElements: Int,
     override val last: Boolean
 ): QueryResponse()
-fun RestaurantDTO.toEditState() = EditUIState(
+fun RestaurantDTO.toRestaurantEditState() = RestaurantEditUIState(
     name = name,
-    adress=adress,
+    adress = adress,
     location = location,
-    image=image,
-    products=products ?: emptyList()
+    image = image,
+    products = products ?: emptyList()
 )
+sealed interface ProductResponse {
+    data class ProductStandardResponse(
+        //aceeasi structura la add , delete
+        // si put
+        //daca da 200 backendu
+        val productId: Long,
+        val message: String
+    ): ProductResponse
+    data class ProductImageResponse(
+        val message:String,
+        val data: ProductDTO?
+    )
+}
+fun makeDefaultProductImageResponse(errorMsg:String?): ProductImageResponse = ProductImageResponse(message=errorMsg?:"",data=null)
+fun makeDefaultProductStandardResponse(errorMsg:String?): ProductResponse.ProductStandardResponse = ProductResponse.ProductStandardResponse(productId=-1, message = errorMsg?:"")

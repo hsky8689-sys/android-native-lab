@@ -5,7 +5,9 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.create
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -38,6 +40,22 @@ interface OrdersApi{
                         @Query("size")size:Int=10
     ): OrderHistoryResponse
 }
+interface ProductsApi{
+    @PUT("products/{id}")
+    suspend fun update(
+        @Path("id") id:Long,
+        @Body dto: ProductDTO
+    ): ProductResponse.ProductStandardResponse
+    @DELETE("products/id")
+    suspend fun delete(@Path("id") id:Long): ProductResponse.ProductStandardResponse
+    @POST("products")
+    suspend fun add(@Body dto: ProductDTO): ProductResponse.ProductStandardResponse
+    @POST("{id}/image")
+    suspend fun changeImage(
+        @Path("id") id:Long,
+        @Query("file") file: Multipart
+    ): ProductResponse.ProductImageResponse//!!?? Query ala...
+}
 object Session{
     var token:String? = null
     var username:String? = null
@@ -59,5 +77,6 @@ object Network{
         .build()
     val authApi: AuthApi = retrofit.create(AuthApi::class.java)
     val ordersApi: OrdersApi = retrofit.create(OrdersApi::class.java)
+    val productsApi: ProductsApi  = retrofit.create(ProductsApi::class.java)
     val restaurantsApi:RestaurantsApi = retrofit.create(RestaurantsApi::class.java)
 }
