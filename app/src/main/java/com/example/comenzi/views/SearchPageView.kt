@@ -37,7 +37,8 @@ class SearchPageView(
     )
     val state = _state.asStateFlow()
     fun triggerQuery(){
-        if(_state != SearchStatus.Loading && !_state.value.response.last){
+        // .value.status = statusul din cutie (nu cutia insasi)
+        if(_state.value.status != SearchStatus.Loading && !_state.value.response.last){
             _state.update { it.copy(status= SearchStatus.Loading) }
             viewModelScope.launch {
                 val result = try{
@@ -45,7 +46,10 @@ class SearchPageView(
                         page=_state.value.response.page+1,
                         size = _state.value.response.size
                     )
-                    _state.update { it.copy(response = found) }
+                    // pagina noua se ADAUGA la ce aveam deja, nu le inlocuieste
+                    _state.update {
+                        it.copy(response = found.copy(restaurants = it.response.restaurants + found.restaurants))
+                    }
                     SearchStatus.Finished
                 }catch (e: CancellationException){
                     throw e
@@ -62,15 +66,5 @@ class SearchPageView(
                 _state.update { it.copy(status = result) }
             }
         }
-    }
-    fun getRestaurants(trigger: Boolean=false): RestaurantsQueryResponse{
-        try {
-            if (trigger) {
-                triggerQuery()
-            }
-        }catch (e: Exception){
-            print("Exceptie la primul fetch ${e.message}")
-        }
-        return state.value.response;
     }
 }
