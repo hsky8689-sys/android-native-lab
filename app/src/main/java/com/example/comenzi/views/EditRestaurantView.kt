@@ -17,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.IOException
-import org.osmdroid.util.GeoPoint
 
 sealed interface EditStatus{
     data object Idle: EditStatus
@@ -52,7 +51,7 @@ fun RestaurantEditUIState.notEqualToTheOriginal(original: RestaurantDTO) =  orig
                                                                   original.image != image ||
                                                                   original.products != products
 fun RestaurantEditUIState.canSubmit(comparer: RestaurantDTO) = nonBlankFields()  && notEqualToTheOriginal(comparer)
-class EditRestauranViewModel(
+class EditRestaurantViewModel(
     private var restaurant: RestaurantDTO,
     private val repo: RestaurantsRepository = AppContainer.restaurantsRepository
 ): ViewModel(){
@@ -60,7 +59,6 @@ class EditRestauranViewModel(
     private val _state = MutableStateFlow(restaurant.toRestaurantEditState())
     val state: StateFlow<RestaurantEditUIState> = _state.asStateFlow()
     fun convertToRestaurant() = _state.value.toRestaurantDTO(restaurant.id,restaurant.ownerId)
-    // comparam starea cu restaurantul ORIGINAL (nu cu ea insasi, ca ar iesi mereu egale)
     fun canSubmit() = _state.value.status != EditStatus.Loading && _state.value.canSubmit(restaurant)
     fun onNameChange(v:String){
         _state.update { it.copy(name=v, status = EditStatus.Idle) }
@@ -79,7 +77,6 @@ class EditRestauranViewModel(
         _state.update { it.copy(status= EditStatus.Loading) }
         val newRestaurant: RestaurantDTO = convertToRestaurant()
         viewModelScope.launch {
-            // try e expresie: rezultatul lui ajunge in `result`, iar `result` ajunge in stare
             val result = try {
                 repo.editRestaurant(newRestaurant)
                 restaurant = newRestaurant          // de acum asta e "originalul"

@@ -8,6 +8,7 @@ import com.example.comenzi.service.ProductResponse
 import com.example.comenzi.service.ProductsApi
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.RestaurantEditResponse
+import com.example.comenzi.service.RestaurantResponse
 import com.example.comenzi.service.RestaurantsApi
 import com.example.comenzi.service.RestaurantsQueryResponse
 import com.example.comenzi.service.Session
@@ -32,7 +33,7 @@ interface ProductsRepository{
 }
 interface RestaurantsRepository {
     suspend fun getById(id: Long): SingleRestaurantResponse
-    suspend fun editRestaurant(dto: RestaurantDTO): RestaurantEditResponse
+    suspend fun editRestaurant(dto: RestaurantDTO): RestaurantResponse
     suspend fun firstOwned(): RestaurantDTO?
     suspend fun userRestaurants(page:Int?,size:Int?): RestaurantsQueryResponse;
     /*RESTU TODO
@@ -84,7 +85,7 @@ class HttpRestaurantsRepository(private val api: RestaurantsApi): RestaurantsRep
             throw e
         }
     }
-    override suspend fun editRestaurant(dto: RestaurantDTO): RestaurantEditResponse {
+    override suspend fun editRestaurant(dto: RestaurantDTO): RestaurantResponse {
         try{
             return api.update(dto.id,dto)
         }catch (e: HttpException){

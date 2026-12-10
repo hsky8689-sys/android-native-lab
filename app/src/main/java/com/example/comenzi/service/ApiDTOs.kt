@@ -30,6 +30,17 @@ data class RestaurantDTO(
     val products:List<ProductDTO>,
     val ownerId:Long
 )
+open class RestaurantResponse(
+    open val message:String
+)
+data class GoodRestaurantResponse(
+    val data: RestaurantDTO?,
+    override val message: String
+): RestaurantResponse(message);
+data class BadRestaurantResponse(
+    val restaurantId:Long,
+    override val message: String
+): RestaurantResponse(message);
 sealed interface RestaurantEditResponse{
     data class GoodResponse(
         val message:String,

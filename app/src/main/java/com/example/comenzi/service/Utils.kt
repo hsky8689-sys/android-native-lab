@@ -27,7 +27,7 @@ interface RestaurantsApi{
     suspend fun update(
         @Path("id") id:Long,
         @Body dto: RestaurantDTO
-    ): RestaurantEditResponse
+    ): RestaurantResponse
     // restaurantele userului logat (backend-ul il ia din JWT)
     @GET("restaurants/user-collection")
     suspend fun ownedByMe(

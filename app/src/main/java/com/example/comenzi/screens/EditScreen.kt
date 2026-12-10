@@ -1,8 +1,10 @@
 package com.example.comenzi.screens
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,13 +12,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -30,9 +37,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -42,7 +57,7 @@ import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.views.EditProductViewModel
-import com.example.comenzi.views.EditRestauranViewModel
+import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.EditStatus
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
@@ -53,7 +68,6 @@ import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
 
 const val BASE_URL = "http://192.168.100.4:8080/"
-//TODO IMAGE
 fun imageUrl(path: String?): String? = when {
     path.isNullOrBlank() -> null
     path.startsWith("http") -> path
@@ -75,8 +89,16 @@ fun LocationPicker(
         MapView(context).apply{
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            setHorizontalMapRepetitionEnabled(false)
+            setVerticalMapRepetitionEnabled(false)
+            setScrollableAreaLimitLatitude(MapView.getTileSystem().maxLatitude, MapView.getTileSystem().minLatitude, 0)
+            setMinZoomLevel(4.0)
             controller.setZoom(14.0)
             controller.setCenter(start)
+            setOnTouchListener { v, _ ->
+                v.parent?.requestDisallowInterceptTouchEvent(true)
+                false
+            }
         }
     }
     val marker = remember {
@@ -101,64 +123,116 @@ fun LocationPicker(
         mapView.onResume()
         onDispose { mapView.onPause(); mapView.onDetach() }
     }
-    AndroidView(factory = { mapView }, modifier = modifier.fillMaxWidth().height(300.dp))
+    AndroidView(
+        factory = { mapView },
+        modifier = modifier
+            .fillMaxWidth()
+            .height(250.dp)
+            .clipToBounds()
+    )
 }
 @Composable
 fun RestaurantEditScreen(
     restaurant: RestaurantDTO,
-    vm: EditRestauranViewModel = viewModel { EditRestauranViewModel(restaurant, AppContainer.restaurantsRepository) }
+    vm: EditRestaurantViewModel = viewModel { EditRestaurantViewModel(restaurant, AppContainer.restaurantsRepository) }
 ){
     val state by vm.state.collectAsState()
-    val restaurant = vm.convertToRestaurant()
     val status = state.status
     Column(
-        modifier = Modifier.fillMaxSize()
-                           .verticalScroll(rememberScrollState())
-                           .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+                    .fillMaxSize()
+                    .wrapContentSize(Alignment.TopCenter)
+                    .verticalScroll(rememberScrollState())
+                    .padding(1.dp)
+                    .background(color = Color(red=0,green=100, blue = 0))
     ){
-        OutlinedTextField(
-            value = restaurant.name,
-            singleLine = true,
-            onValueChange = vm::onNameChange,
-            label = { Text("Name:") }
-        )
-        OutlinedTextField(
-            value = state.adress,
-            singleLine = true,
-            onValueChange = vm::onAdressChange,
-            label = { Text("Adress:") }
-        )
-        AsyncImage(
-            model = imageUrl(state.image),
-            contentDescription = state.name,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(64.dp).clip(RoundedCornerShape(8.dp)),
-        )
+        Row(
+            Modifier.fillMaxWidth()
+                    .padding(2.dp)
+                    .background(
+                        color=Color(
+                                red=0F,
+                                blue= 100F,
+                                green=0F,
+                                alpha = 0.5f,
+                                colorSpace = ColorSpaces.Srgb
+                        ),
+                        shape = RectangleShape
+                    )
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.Top
+            ) {
+                OutlinedTextField(
+                    value = state.name,
+                    singleLine = true,
+                    onValueChange = vm::onNameChange,
+                    label = { Text("Name:") },
+                    modifier = Modifier.padding(3.dp).fillMaxWidth(),
+                    textStyle = TextStyle(
+                        color = Color.White
+                    )
+                )
+                OutlinedTextField(
+                    value = state.adress,
+                    singleLine = true,
+                    onValueChange = vm::onAdressChange,
+                    label = { Text("Adress:") },
+                    modifier = Modifier.padding(3.dp).fillMaxWidth(),
+                    textStyle = TextStyle(
+                        color = Color.White
+                    )
+                )
+                AsyncImage(
+                    model = imageUrl(state.image),
+                    contentDescription = state.name,
+                    modifier = Modifier.wrapContentSize(Alignment.TopCenter)
+                        .size(200.dp)
+                        .fillMaxHeight(),
+                    alignment = Alignment.TopCenter,
+                    contentScale = ContentScale.Crop,
+                )
+                if(status is EditStatus.Error)
+                    Text(status.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(3.dp))
+                if(status is EditStatus.Edited)
+                    Text("Restaurant succesfully edited", color = Color(0xFF2E7D32), modifier = Modifier.padding(3.dp))
+            }
+            Button(
+                onClick = vm::submit,
+                shape = ButtonDefaults.shape,
+                enabled = vm.canSubmit(),
+                contentPadding = PaddingValues(2.dp),
+                modifier = Modifier.wrapContentSize(Alignment.BottomEnd),
+                colors = ButtonColors(
+                    containerColor = Color.Blue,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.DarkGray,
+                    disabledContentColor = Color.White
+                )
+            ) {
+                if(status == EditStatus.Loading)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else
+                    Text("Edit restaurant", Modifier.padding(24.dp))
+            }
+        }
         LocationPicker(
             initial = state.location,
             onPick = vm::onLocationChange,
-            modifier = Modifier.focusGroup()
+            modifier = Modifier.padding(2.dp).focusGroup()
         )
-        state.products.forEach {
-            p -> key(p.id)
-            {
-                EditProductScreen(p)
+        Column(
+
+        ) {
+            state.products.forEach {
+                p -> key(p.id)
+                {
+                    EditProductScreen(p)
+                }
             }
         }
-
-        Button(onClick=vm::submit,
-               enabled=vm.canSubmit()
-            ){
-            if(status == EditStatus.Loading)
-                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            Text("Edit restaurant")
-        }
     }
-    if(status is EditStatus.Error)
-        Text(status.message,color= MaterialTheme.colorScheme.error)
-    if(status is EditStatus.Edited)
-        Text("Restaurant succesfully edited",color= MaterialTheme.colorScheme.error)
 }
 
 @Composable
@@ -171,59 +245,67 @@ fun EditProductScreen(
 ){
     val state by vm.state.collectAsState()
     val status = state.status
+
+    val productTextStyle = TextStyle(
+        fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.Monospace,
+        textAlign = TextAlign.End
+    )
     Row(
-        modifier = Modifier
-                        .height(35.dp)
-                        .fillMaxHeight()
-                        .fillMaxWidth()
-                        .padding(vertical = 1.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = Modifier.padding(10.dp)
+                           .fillMaxWidth(1f)
+            .background(
+                color = Color.Yellow,
+                shape = CircleShape
+            )
+            .clip(RoundedCornerShape(25.dp)),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
-            model=imageUrl(state.image),
-            contentDescription = null,
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                        .height(15.dp)
-                        .fillMaxHeight()
-                        .fillMaxWidth()
-                        .clip(CircleShape)
+            model = imageUrl(state.image),
+            contentDescription = state.name,
+            modifier = Modifier.wrapContentSize(Alignment.CenterStart)
+                               .size(100.dp)
+                               .fillMaxHeight(),
+            alignment = Alignment.CenterStart,
+            contentScale = ContentScale.FillBounds,
         )
         Column(
             modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             OutlinedTextField(
                 value = state.name,
                 singleLine = true,
                 onValueChange = vm::onNameChanged,
                 label = { Text("Name:") },
-                modifier = Modifier.fillMaxWidth()
+                textStyle = productTextStyle,
+                modifier = Modifier.padding(3.dp).fillMaxWidth()
             )
             OutlinedTextField(
                 value = state.priceText,
                 singleLine = true,
                 onValueChange = vm::onPriceChanged,
-                label = { Text("Price:") },
+                label = { Text("Price (RON):") },
+                textStyle = productTextStyle,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.padding(3.dp).fillMaxWidth()
             )
-            Button(onClick = vm::submit, enabled = vm.canSubmit())
-            {
-                if(status == EditStatus.Loading)
-                    CircularProgressIndicator(
-                        Modifier.size(18.dp),
-                        strokeWidth = 2.dp
-                    )
-                else Text("Edit")
-            }
-            // sub buton, nu in el
             when (status) {
                 is EditStatus.Error -> Text(status.message, color = MaterialTheme.colorScheme.error)
-                EditStatus.Edited -> Text("Salvat", color = MaterialTheme.colorScheme.primary)
+                EditStatus.Edited -> Text("Salvat", color = Color(0xFF2E7D32))
                 else -> {}
             }
+        }
+        IconButton(
+            onClick = vm::submit,
+            enabled = vm.canSubmit(),
+            modifier = Modifier.wrapContentWidth(Alignment.End)
+        ) {
+            if(status == EditStatus.Loading)
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            else
+                Text("Edit")
         }
     }
 }

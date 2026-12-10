@@ -11,14 +11,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +32,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.colorspace.ColorSpace
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.comenzi.repository.AppContainer
@@ -70,11 +76,19 @@ fun SearchPageScreen(
                 Modifier.fillMaxWidth()
                         .padding(2.dp)
                         .background(
-                            color=Color.Blue,
+                            color=Color(
+                                    red=0F,
+                                    blue= 100F,
+                                    green=0F,
+                                    alpha = 0.5f,
+                                    colorSpace = ColorSpaces.Srgb
+                            ),
                             shape = RectangleShape
                         )
             ) {
-                Column() {
+                Column(
+                    verticalArrangement = Arrangement.Top
+                ) {
                     Text(
                         it.name, modifier = Modifier
                             .padding(3.dp)
@@ -84,7 +98,9 @@ fun SearchPageScreen(
                     AsyncImage(
                         model = imageUrl(it.image),
                         contentDescription = it.name,
-                        modifier = Modifier.wrapContentSize(Alignment.TopCenter),
+                        modifier = Modifier.wrapContentSize(Alignment.TopCenter)
+                            .size(200.dp)
+                            .fillMaxHeight(),
                         alignment = Alignment.TopCenter,
                         contentScale = ContentScale.Crop,
                     )
@@ -94,7 +110,7 @@ fun SearchPageScreen(
                     shape = ButtonDefaults.shape,
                     enabled = true,
                     contentPadding = PaddingValues(2.dp),
-                    modifier = Modifier.wrapContentSize(Alignment.BottomStart)
+                    modifier = Modifier.wrapContentSize(Alignment.BottomEnd)
                 ) {
                     Text("Modify restaurant", Modifier.padding(24.dp)
                     )
@@ -106,7 +122,7 @@ fun SearchPageScreen(
                 for(product in it.products){
                     Row(
                         modifier = Modifier.padding(10.dp)
-                            .fillMaxWidth(1f)
+                                           .fillMaxWidth(1f)
                             .background(
                                 color = Color.Yellow,
                                 shape = CircleShape
@@ -117,12 +133,8 @@ fun SearchPageScreen(
                             model = imageUrl(product.image),
                             contentDescription = product.name,
                             modifier = Modifier.wrapContentSize(Alignment.CenterStart)
-                                               .border(
-                                                    width = 0.dp,
-                                                    color= Color.Red,
-                                                    shape= CircleShape)
-                                               .height(60.dp)
-                                               .width(100.dp),
+                                               .size(100.dp)
+                                               .fillMaxHeight(),
                             alignment = Alignment.CenterStart,
                             contentScale = ContentScale.FillBounds,
                         )
@@ -162,6 +174,13 @@ fun SearchPageScreen(
                                     )
                                 )
                             }
+                        }
+                        IconButton(
+                            onClick = { /*TODO add to order*/},
+                            enabled = true,
+                            modifier = Modifier.wrapContentWidth(Alignment.End)
+                        ) {
+                            Text("+")
                         }
                     }
                 }
