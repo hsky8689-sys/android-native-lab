@@ -2,6 +2,16 @@ package com.example.comenzi.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,13 +46,20 @@ sealed interface NavEvent{
     data object Saved: NavEvent
     data object Back: NavEvent
     data object Logout: NavEvent
+    // apasari pe itemii din bara de jos
+    data object GoToSearch: NavEvent
+    data object GoToHistory: NavEvent
 }
 class AppViewModel: ViewModel(){
     private val _screen = MutableStateFlow<Screen>(Screen.Login);
     val screen: StateFlow<Screen> = _screen.asStateFlow()
 
     fun send(event: NavEvent){
-        if(event == NavEvent.Logout) Session.token=null;
+        // logout doar local: uitam token-ul, fara apel in backend
+        if(event == NavEvent.Logout) {
+            Session.token = null
+            Session.username = null
+        }
         //PROVIZORIU: dupa login sarim direct pe primul restaurant al userului logat
         /*if(event == NavEvent.LoggedIn) {
             openRestaurant()
@@ -72,7 +89,19 @@ class AppViewModel: ViewModel(){
         }
     }
 }
-fun Screen.next(event: NavEvent): Screen = when(this){
+// evenimentele din bara de jos merg la fel de pe ORICE ecran de logat,
+// asa ca le tratam o singura data aici, nu in fiecare ramura de mai jos
+fun Screen.nextFromNavBar(event: NavEvent): Screen? = when(event){
+    NavEvent.GoToSearch -> Screen.SearchPage
+    NavEvent.GoToHistory -> Screen.OrderHistory
+    NavEvent.Logout -> Screen.Login
+    else -> null        // nu e eveniment de bara -> decide ecranul curent
+}
+fun Screen.next(event: NavEvent): Screen =
+    if(this !is Screen.Login) nextFromNavBar(event) ?: nextOnScreen(event)
+    else nextOnScreen(event)
+
+fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
     Screen.Login -> when(event){
         is NavEvent.OpenRestaurant -> Screen.EditRestaurant(event.restaurant)
         NavEvent.LoggedIn -> Screen.SearchPage      // userul n-are niciun restaurant
@@ -101,7 +130,9 @@ fun App(modifier: Modifier= Modifier,
     BackHandler(enabled = screen is Screen.EditRestaurant) {
         app.send(event = NavEvent.Back)
     }
-    Box(modifier){
+    // ecranul sus (ia tot spatiul ramas), bara jos
+    Column(modifier.fillMaxSize()) {
+    Box(Modifier.weight(1f)){
         when(val s = screen){
             Screen.Login -> {
                 LoginScreen(onLoggedIn = {
@@ -122,5 +153,35 @@ fun App(modifier: Modifier= Modifier,
                 )
             }
         }
+    }
+    // bara apare doar daca esti logat (orice ecran in afara de Login)
+    if(screen !is Screen.Login)
+        AppNavBar(screen = screen, onEvent = app::send)
+    }
+}
+
+@Composable
+fun AppNavBar(screen: Screen, onEvent: (NavEvent) -> Unit){
+    NavigationBar {
+        NavigationBarItem(
+            // edit-ul se deschide din search, deci tot "Search" ramane selectat
+            selected = screen is Screen.SearchPage || screen is Screen.EditRestaurant,
+            onClick = { onEvent(NavEvent.GoToSearch) },
+            icon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            label = { Text("Search") }
+        )
+        NavigationBarItem(
+            selected = screen is Screen.OrderHistory,
+            onClick = { onEvent(NavEvent.GoToHistory) },
+            icon = { Icon(Icons.Filled.History, contentDescription = null) },
+            label = { Text("History") }
+        )
+        // bara se vede doar cand esti logat, deci "Login" de aici inseamna logout
+        NavigationBarItem(
+            selected = false,
+            onClick = { onEvent(NavEvent.Logout) },
+            icon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
+            label = { Text("Logout") }
+        )
     }
 }
