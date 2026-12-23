@@ -1,4 +1,5 @@
 package com.example.comenzi.screens
+import android.annotation.SuppressLint
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,33 +45,51 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.comenzi.repository.AppContainer
+import com.example.comenzi.repository.roomdatabase.DatabaseClient
+import com.example.comenzi.repository.roomdatabase.User
 import com.example.comenzi.views.LoginStatus
 import com.example.comenzi.views.LoginViewModel
+import kotlinx.coroutines.flow.forEach
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.toList
 
+@SuppressLint("FlowOperatorInvokedInComposition")
 @Composable
 fun LoginScreen(
     onLoggedIn:()-> Unit,
-    vm: LoginViewModel = viewModel { LoginViewModel(AppContainer.authRepository) }
+    vm: LoginViewModel
 ){
     val state by vm.state.collectAsState()
     val status = state.status
+
     LaunchedEffect(status) {
         if(status == LoginStatus.LoggedIn){
             vm.onLoginHandled()
             onLoggedIn()
         }
     }
+
+    val context = LocalContext.current
+    val db = remember {
+        DatabaseClient.getInstance(context)
+    }
+    vm.setDao(db.userDao())
+    val accounts by remember {
+        vm.getRememberedAccounts()
+    }.collectAsState(initial = emptyList())
     Column(
-        modifier = Modifier.fillMaxSize()
-                           .background(color = Color(red=0,green=60, blue = 100)),
+        modifier = Modifier
+            .fillMaxSize()
+            .background(color = Color(red = 0, green = 60, blue = 100)),
         verticalArrangement = Arrangement.Top,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(
-            modifier = Modifier.fillMaxSize()
-                               .padding(top=150.dp, bottom = 100.dp)
-                               .zIndex(10f)
-                               .background(color = Color(red=0,green=0, blue = 100)),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = 150.dp, bottom = 100.dp)
+                .zIndex(10f)
+                .background(color = Color(red = 0, green = 0, blue = 100)),
             verticalArrangement = Arrangement.spacedBy(0.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -123,8 +143,9 @@ fun LoginScreen(
                 )
             )
             Row(
-                modifier = Modifier.height(100.dp)
-                                   .fillMaxHeight(),
+                modifier = Modifier
+                    .height(100.dp)
+                    .fillMaxHeight(),
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -136,11 +157,28 @@ fun LoginScreen(
                 Button(onClick = {}, enabled = status != LoginStatus.Loading) {
                     Text("Sign up")
                 }
-                Text("Remember me")
-                Checkbox(checked = state.remember, onCheckedChange = vm::onRememberMeStateChanged)
             }
+            Text("Remember me")
+            Checkbox(checked = state.remember, onCheckedChange = vm::onRememberMeStateChanged)
             if (status is LoginStatus.Error)
                 Text(status.message, color = MaterialTheme.colorScheme.error)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(10f)
+                    .background(color = Color(red = 0, green = 0, blue = 100)),
+                verticalArrangement = Arrangement.spacedBy(0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                accounts.forEach { u->
+                    Button(
+                        enabled=status!= LoginStatus.Loading,
+                        onClick = { vm.selectRememberedUid(u.uid) }
+                    ) {
+                        Text(u.username, color = Color.Green)
+                    }
+                }
+            }
         }
     }
 }

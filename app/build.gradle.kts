@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
 }
 
 // Adresa backend-ului se citeste din app/.env la build si ajunge in BuildConfig
@@ -20,7 +21,8 @@ android {
     defaultConfig {
         applicationId = "com.example.comenzi"
         minSdk = 24
-        targetSdk = 37
+        // 37 blocheaza accesul la reteaua locala (10.0.2.2) fara permisiunea ACCESS_LOCAL_NETWORK
+        targetSdk = 36
         versionCode = 2
         versionName = "2.0"
 
@@ -74,4 +76,5 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(libs.osmdroid.android)
     implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
 }

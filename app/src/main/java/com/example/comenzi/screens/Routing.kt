@@ -19,13 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.room.Room
 import com.example.comenzi.repository.AppContainer
-import com.example.comenzi.repository.roomdatabase.AppDatabase
 import com.example.comenzi.repository.roomdatabase.DatabaseClient
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.Session
-import com.example.comenzi.views.SearchPageView
+import com.example.comenzi.views.LoginViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -130,7 +128,6 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
 fun App(modifier: Modifier= Modifier,
         app: AppViewModel = viewModel()){
     val screen by app.screen.collectAsState()
-    val dbClient: DatabaseClient
     BackHandler(enabled = screen is Screen.EditRestaurant) {
         app.send(event = NavEvent.Back)
     }
@@ -139,9 +136,10 @@ fun App(modifier: Modifier= Modifier,
     Box(Modifier.weight(1f)){
         when(val s = screen){
             Screen.Login -> {
-                LoginScreen(onLoggedIn = {
-                    app.send(NavEvent.LoggedIn)
-                })
+                LoginScreen(
+                    onLoggedIn = { app.send(NavEvent.LoggedIn) },
+                    vm = viewModel{ LoginViewModel(AppContainer.authRepository,DatabaseClient) }
+                )
             }
             is Screen.EditRestaurant -> {
                 RestaurantEditScreen(
