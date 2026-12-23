@@ -21,7 +21,12 @@ sealed interface LoginStatus{
 data class LoginUiState(
     val username:String="",
     val password:String="",
-    val status: LoginStatus= LoginStatus.Idle
+    val status: LoginStatus= LoginStatus.Idle,
+    val remember: Boolean = false
+    /*
+      remember me care adauga un user nou in room database daca nu exista deja (bineinteles)
+      creca la background tasks fac eu sa expire fiecare user al carui jwt nu mai e valid
+    */
 ){
     val canSubmit: Boolean
         get() = username.isNotBlank() && status != LoginStatus.Loading
@@ -29,6 +34,9 @@ data class LoginUiState(
 class LoginViewModel(private val auth: AuthRepository): ViewModel(){
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
+    fun onRememberMeStateChanged(checked: Boolean){
+        _state.update { it.copy(remember = checked) }
+    }
     fun onUsernameChange(v:String){
         _state.update { it.copy(username = v, status = LoginStatus.Idle) }
     }

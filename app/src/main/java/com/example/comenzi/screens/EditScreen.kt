@@ -66,12 +66,12 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
+import com.example.comenzi.service.SERVER_URL
 
-const val BASE_URL = "http://192.168.100.4:8080/"
 fun imageUrl(path: String?): String? = when {
     path.isNullOrBlank() -> null
     path.startsWith("http") -> path
-    else -> BASE_URL + path.removePrefix("/")
+    else -> SERVER_URL + path.removePrefix("/")
 }
 @Composable
 fun LocationPicker(

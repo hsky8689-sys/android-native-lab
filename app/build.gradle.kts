@@ -3,6 +3,14 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Adresa backend-ului se citeste din app/.env la build si ajunge in BuildConfig
+val env: Map<String, String> = providers.fileContents(layout.projectDirectory.file(".env"))
+    .asText.getOrElse("")
+    .lines()
+    .map { it.trim() }
+    .filter { it.contains("=") && !it.startsWith("#") }
+    .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+
 android {
     namespace = "com.example.comenzi"
     compileSdk {
@@ -13,8 +21,12 @@ android {
         applicationId = "com.example.comenzi"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0"
+
+        // 10.0.2.2 = localhost-ul calculatorului, vazut din emulator
+        buildConfigField("String", "BASE_URL", "\"${env["BASE_URL"] ?: "10.0.2.2"}\"")
+        buildConfigField("String", "BASE_PORT", "\"${env["BASE_PORT"] ?: "8080"}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -33,11 +45,12 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
 dependencies {
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    implementation(libs.androidx.compose.material.icons.extended)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3)
@@ -54,10 +67,11 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    implementation("com.squareup.retrofit2:retrofit:3.0.0")
-    implementation("com.squareup.retrofit2:converter-gson:3.0.0")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.0")
-    implementation("io.coil-kt.coil3:coil-compose:3.1.0")
-    implementation("io.coil-kt.coil3:coil-network-okhttp:3.1.0")
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation(libs.retrofit)
+    implementation(libs.converter.gson)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.osmdroid.android)
+    implementation(libs.androidx.room.runtime)
 }

@@ -1,2 +1,16 @@
 package com.example.comenzi.repository.roomdatabase
 
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+val FIRST_MIGRATION : Migration = object : Migration(1,2){
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS users(uid int primary key,username varchar(255),jwt varchar(255))");
+    }
+}
+
+fun getMigrations(): Array<Migration> {
+    //si cate os mai pune idk
+    return listOf(FIRST_MIGRATION).map { it }
+                                  .toTypedArray();
+}

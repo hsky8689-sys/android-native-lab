@@ -12,7 +12,9 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
+import com.example.comenzi.BuildConfig
 
+const val SERVER_URL = "http://${BuildConfig.BASE_URL}:${BuildConfig.BASE_PORT}/"
 interface AuthApi{
     @POST("users/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
@@ -20,7 +22,6 @@ interface AuthApi{
     suspend fun signup(@Body body:SignupRequest): SignupResponse
 }
 interface RestaurantsApi{
-    // backend: GET /restaurants?id=5
     @GET("restaurants")
     suspend fun getById(@Query("id") id: Long): SingleRestaurantResponse
     @PUT("restaurants/{id}")
@@ -28,7 +29,6 @@ interface RestaurantsApi{
         @Path("id") id:Long,
         @Body dto: RestaurantDTO
     ): RestaurantResponse
-    // restaurantele userului logat (backend-ul il ia din JWT)
     @GET("restaurants/user-collection")
     suspend fun ownedByMe(
         @Query("page") page: Int = 0,
@@ -72,7 +72,7 @@ object Network{
             chain.proceed(request.build())
         }.build()
     private val retrofit = Retrofit.Builder()
-        .baseUrl("http://192.168.100.4:8080/")
+        .baseUrl(SERVER_URL)
         .client(client)
         .addConverterFactory(GsonConverterFactory.create())
         .build()

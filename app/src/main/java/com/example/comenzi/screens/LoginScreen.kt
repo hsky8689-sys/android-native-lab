@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -135,6 +136,8 @@ fun LoginScreen(
                 Button(onClick = {}, enabled = status != LoginStatus.Loading) {
                     Text("Sign up")
                 }
+                Text("Remember me")
+                Checkbox(checked = state.remember, onCheckedChange = vm::onRememberMeStateChanged)
             }
             if (status is LoginStatus.Error)
                 Text(status.message, color = MaterialTheme.colorScheme.error)
