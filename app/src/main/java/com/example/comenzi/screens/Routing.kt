@@ -1,21 +1,32 @@
 package com.example.comenzi.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -23,6 +34,7 @@ import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.repository.roomdatabase.DatabaseClient
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.Session
+import com.example.comenzi.service.networkStatus
 import com.example.comenzi.views.LoginViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,6 +139,10 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
 @Composable
 fun App(modifier: Modifier= Modifier,
         app: AppViewModel = viewModel()){
+    val context = LocalContext.current
+    val online by remember{ networkStatus(context) }
+        .collectAsState(initial = true)
+
     val screen by app.screen.collectAsState()
     BackHandler(enabled = screen is Screen.EditRestaurant) {
         app.send(event = NavEvent.Back)
@@ -155,6 +171,16 @@ fun App(modifier: Modifier= Modifier,
                 )
             }
         }
+        val textModifier = remember {
+            Modifier
+                .zIndex(3f)
+        }
+        if(online)
+            Text("online",modifier=textModifier
+                            .background(color = Color.Green, shape = CircleShape))
+        else
+            Text("offline",modifier=textModifier
+                    .background(color = Color.Red, shape = CircleShape))
     }
     // bara apare doar daca esti logat (orice ecran in afara de Login)
     if(screen !is Screen.Login)
