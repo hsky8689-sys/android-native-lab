@@ -25,17 +25,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.comenzi.repository.RestaurantsRepository
 import com.example.comenzi.repository.datastore.SessionRepository
+import com.example.comenzi.repository.datastore.UserPreferencesRepository
+import com.example.comenzi.repository.roomdatabase.RestaurantDao
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.networkStatus
-import com.example.comenzi.views.LoginViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -66,12 +67,22 @@ sealed interface NavEvent{
 }
 class AppViewModel(
     private val sessionRepo: SessionRepository,
-    private val restaurantsRepo: RestaurantsRepository
+    private val restaurantsRepo: RestaurantsRepository,
+    val restaurantDao: RestaurantDao,
+    preferencesRepo: UserPreferencesRepository
 ): ViewModel(){
     private val _screen = MutableStateFlow<Screen>(Screen.Login);
     val screen: StateFlow<Screen> = _screen.asStateFlow()
     val username: StateFlow<String> = sessionRepo.getCurrentUsername()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),"")
+    val showConnection: StateFlow<Boolean> = preferencesRepo.getShowConnecton()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),false)
+    val alwaysRemember: StateFlow<Boolean> = preferencesRepo.getAlwaysRemember()
+        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),false)
+    /*
+    fun getByIdFromRoom(id:Int): RestaurantDTO = restaurantDao.getById(id)
+        .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),false)
+    */
     fun send(event: NavEvent){
         // logout doar local: uitam token-ul, fara apel in backend
         if(event == NavEvent.Logout) {
@@ -79,28 +90,24 @@ class AppViewModel(
                 sessionRepo.setUserToken("","")
             }
         }
-        if(event == NavEvent.LoggedIn){
-            viewModelScope.launch{
-                //sessionRepo.setUserToken(Session.username!!, Session.token!!)
-            }
-            //Session.username=null
-            //Session.token=null
-        }
-        //PROVIZORIU: dupa login sarim direct pe primul restaurant al userului logat
-        /*if(event == NavEvent.LoggedIn) {
-            openRestaurant()
-            return
-        }*/
         _screen.update { it.next(event) }
     }
 
-    fun openRestaurant(id:Long?=null){
+    fun openRestaurant(alwaysRemember:Boolean=false,
+                       id:Long?=null){
         viewModelScope.launch {
             val restaurant = try {
-                if(id==null)
+                if(id==null) {
                     restaurantsRepo.firstOwned()
-                else
-                    restaurantsRepo.getById(id).data   // .data = restaurantul din raspuns
+                }
+                else {
+                    if(alwaysRemember) {
+                        restaurantsRepo.getById(id).data//getByIdFromRoom(id)
+                    }
+                    else {
+                        restaurantsRepo.getById(id).data   // .data = restaurantul din raspuns
+                    }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -120,6 +127,7 @@ class AppViewModel(
 fun Screen.nextFromNavBar(event: NavEvent): Screen? = when(event){
     NavEvent.GoToSearch -> Screen.SearchPage
     NavEvent.GoToHistory -> Screen.OrderHistory
+    NavEvent.GoToSettings -> Screen.SettingsPage
     NavEvent.Logout -> Screen.Login
     else -> null        // nu e eveniment de bara -> decide ecranul curent
 }
@@ -149,9 +157,8 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
         else -> this
     }
     Screen.SettingsPage -> when(event){
-        NavEvent.Saved, NavEvent.Back -> Screen.OrderHistory
+        NavEvent.Saved, NavEvent.Back -> Screen.SearchPage
         else -> this
-        //TODO
     }
 }
 @Composable
@@ -160,21 +167,27 @@ fun App(modifier: Modifier= Modifier){
     val online by remember{ networkStatus(context) }
         .collectAsState(initial = true)
     val app: AppViewModel = koinViewModel()
-
     val username by app.username.collectAsState()
-
+    val showConnection by app.showConnection.collectAsState()
+    val alwaysRemember by app.alwaysRemember.collectAsState()
     val screen by app.screen.collectAsState()
     BackHandler(enabled = screen is Screen.EditRestaurant) {
         app.send(event = NavEvent.Back)
     }
     // ecranul sus (ia tot spatiul ramas), bara jos
+    /*
+    vm: EditProductViewModel = koinViewModel(key = "product-${product.id}")
+    {
+        parametersOf(product)/*EditProductViewModel(product=product)*/
+    }
+    */
     Column(modifier.fillMaxSize()) {
     Box(Modifier.weight(1f)){
         when(val s = screen){
             Screen.Login -> {
                 LoginScreen(
                     onLoggedIn = { app.send(NavEvent.LoggedIn) },
-                    vm = koinViewModel()
+                    vm = koinViewModel ()
                 )
             }
             is Screen.EditRestaurant -> {
@@ -187,30 +200,29 @@ fun App(modifier: Modifier= Modifier){
             }
             Screen.SearchPage -> {
                 SearchPageScreen(
-                    onEditPageAccessed = { id -> app.openRestaurant(id) },
+                    onEditPageAccessed = { id -> app.openRestaurant(alwaysRemember,id) },
                     vm = koinViewModel()
                 )
             }
-            /*
             Screen.SettingsPage -> {
-                SettingsPageScreen(
-                    username = username,
-                    vm = viewModel { SettingsScreenViewModel( UserSettingsRepository(context)) }
+                SettingsScreen(
+                    vm = koinViewModel()
                 )
             }
-            */
-            Screen.SettingsPage -> TODO()
+
         }
         val textModifier = remember {
             Modifier
                 .zIndex(3f)
         }
-        if(online)
-            Text("online",modifier=textModifier
-                            .background(color = Color.Green, shape = CircleShape))
-        else
-            Text("offline",modifier=textModifier
+        if(showConnection){
+            if(online)
+                Text("online",modifier=textModifier
+                    .background(color = Color.Green, shape = CircleShape))
+            else
+                Text("offline",modifier=textModifier
                     .background(color = Color.Red, shape = CircleShape))
+        }
     }
     // bara apare doar daca esti logat (orice ecran in afara de Login)
     if(screen !is Screen.Login)
@@ -234,18 +246,17 @@ fun AppNavBar(screen: Screen, onEvent: (NavEvent) -> Unit){
             icon = { Icon(Icons.Filled.History, contentDescription = null) },
             label = { Text("History") }
         )
-        // bara se vede doar cand esti logat, deci "Login" de aici inseamna logout
+        NavigationBarItem(
+            selected = false,
+            onClick = { onEvent(NavEvent.GoToSettings) },
+            icon = { Icon(Icons.Filled.Settings, contentDescription = "Setări") },
+            label = { Text("Settings") }
+        )
         NavigationBarItem(
             selected = false,
             onClick = { onEvent(NavEvent.Logout) },
             icon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
             label = { Text("Logout") }
-        )
-        NavigationBarItem(
-            selected = false,
-            onClick = { onEvent(NavEvent.Logout) },
-            icon = { Icon(Icons.Filled.Settings, contentDescription = "Setări") },
-            label = { Text("Settings") }
         )
     }
 }

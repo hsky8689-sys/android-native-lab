@@ -1,11 +1,14 @@
 package com.example.comenzi.service
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import com.example.comenzi.BuildConfig
+import com.example.comenzi.repository.datastore.SessionRepository
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
-import retrofit2.create
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
@@ -14,20 +17,6 @@ import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
-import com.example.comenzi.BuildConfig
-import com.example.comenzi.repository.datastore.SessionRepository
-import com.example.comenzi.repository.datastore.getCurrentToken
-import kotlinx.atomicfu.TraceBase
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
-import okhttp3.Interceptor
-import okhttp3.Response
 
 const val SERVER_URL = "http://${BuildConfig.BASE_URL}:${BuildConfig.BASE_PORT}/"
 interface AuthApi{

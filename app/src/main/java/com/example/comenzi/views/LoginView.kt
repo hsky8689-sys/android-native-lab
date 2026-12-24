@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.comenzi.repository.AuthRepository
 import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.datastore.SessionRepository
-import com.example.comenzi.repository.datastore.getCurrentToken
 import com.example.comenzi.repository.roomdatabase.User
 import com.example.comenzi.repository.roomdatabase.UserDao
 import kotlinx.coroutines.CancellationException
@@ -40,12 +39,11 @@ data class LoginUiState(
 class LoginViewModel(
     private val auth: AuthRepository,
     private val dao: UserDao,
-    private val sessionRepo: SessionRepository
+    private val sessionRepo: SessionRepository,
+    val alwaysRemember: StateFlow<Boolean>
 ): ViewModel(){
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
-
-    val token: Flow<String> = sessionRepo.getCurrentToken()
     fun getRememberedAccounts(): Flow<List<User>> = dao.getAll()
     fun onRememberMeStateChanged(checked: Boolean){
         _state.update { it.copy(remember = !_state.value.remember) }

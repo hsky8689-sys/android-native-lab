@@ -61,6 +61,8 @@ fun LoginScreen(
         }
     }
 
+    val alwaysRemember by vm.alwaysRemember.collectAsState()
+
     val accounts by remember {
         vm.getRememberedAccounts()
     }.collectAsState(initial = emptyList())
@@ -146,9 +148,14 @@ fun LoginScreen(
                 }
             }
             Text("Remember me")
-            Checkbox(checked = state.remember, onCheckedChange = vm::onRememberMeStateChanged)
+            Checkbox(checked = if(alwaysRemember) true else state.remember,
+                     onCheckedChange = vm::onRememberMeStateChanged,
+                     enabled = !alwaysRemember)
+            if(alwaysRemember)
+                Text("Every successful login on this device will be remembered.Disable from settings")
             if (status is LoginStatus.Error)
-                Text(status.message, color = MaterialTheme.colorScheme.error)
+                Text(status.message,
+                     color = MaterialTheme.colorScheme.error)
             Column(
                 modifier = Modifier
                     .fillMaxSize()
