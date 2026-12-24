@@ -29,7 +29,8 @@ android {
         // 10.0.2.2 = localhost-ul calculatorului, vazut din emulator
         buildConfigField("String", "BASE_URL", "\"${env["BASE_URL"] ?: "10.0.2.2"}\"")
         buildConfigField("String", "BASE_PORT", "\"${env["BASE_PORT"] ?: "8080"}\"")
-
+        buildConfigField("String", "LOGGED_IN_USER_KEY", "\"${env["LOGGED_IN_USER_KEY"] ?: "?"}\"")
+        buildConfigField("String", "TOKEN_KEY", "\"${env["TOKEN_KEY"] ?: "?"}\"")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -78,4 +79,5 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)
+    implementation(libs.koin.androidx.compose)
 }

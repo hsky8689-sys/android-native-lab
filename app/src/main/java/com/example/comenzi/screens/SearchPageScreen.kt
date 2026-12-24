@@ -45,13 +45,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.views.SearchPageView
 
 @Composable
 fun SearchPageScreen(
     onEditPageAccessed: (Long?)->Unit,
-    vm: SearchPageView = viewModel { SearchPageView(AppContainer.restaurantsRepository) }
+    vm: SearchPageView
 ){
     //un scrollable page care de fiecare data cand ajunge la fund
     //sa verifice in view daca e ultima ? da -> incarca urmatoarea pagina din backend

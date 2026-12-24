@@ -4,17 +4,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.comenzi.repository.AuthRepository
 import com.example.comenzi.repository.InvalidCredentialsException
-import com.example.comenzi.repository.roomdatabase.DatabaseClient
+import com.example.comenzi.repository.datastore.SessionRepository
+import com.example.comenzi.repository.datastore.getCurrentToken
 import com.example.comenzi.repository.roomdatabase.User
 import com.example.comenzi.repository.roomdatabase.UserDao
-import com.example.comenzi.service.Session
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.IOException
@@ -41,16 +39,14 @@ data class LoginUiState(
 }
 class LoginViewModel(
     private val auth: AuthRepository,
-    private val db: DatabaseClient
+    private val dao: UserDao,
+    private val sessionRepo: SessionRepository
 ): ViewModel(){
-    private var dao: UserDao? = null
-    fun setDao(dao: UserDao){
-        if(this.dao==null)
-            this.dao = dao
-    }
-    fun getRememberedAccounts(): Flow<List<User>> = dao?.getAll() ?: emptyFlow()
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
+
+    val token: Flow<String> = sessionRepo.getCurrentToken()
+    fun getRememberedAccounts(): Flow<List<User>> = dao.getAll()
     fun onRememberMeStateChanged(checked: Boolean){
         _state.update { it.copy(remember = !_state.value.remember) }
     }
@@ -65,14 +61,13 @@ class LoginViewModel(
     }
     suspend fun loginAsRememberedAccount(){
         val uid = _state.value.selectedUid?:error("Requested uid is unknown")
-        val res = dao?.getByUid(uid) ?:error("DAO object not set yet")
-        Session.token = res.jwt?:error("Jwt could not be received")
-        Session.username = res.username;
+        val res = dao.getByUid(uid)
+        sessionRepo.setUserToken(res.jwt,res.username)
     }
-    suspend fun rememberAccount(){
+    suspend fun rememberAccount(token:String){
         val s = _state.value
-        val user = User(0,s.username, Session.token!!)
-        dao?.insertAll(user)?:error("Jwt could not be received")
+        val user = User(0,s.username, token)
+        dao.insertAll(user)
     }
     fun submit(){
         val s = _state.value
@@ -81,11 +76,12 @@ class LoginViewModel(
         viewModelScope.launch {
             val result = try{
                 if(s.selectedUid==null) {
-                    auth.login(s.username, s.password)
-                    if(Session.token==null)
+                    val token = auth.login(s.username, s.password)
+                    if(token=="")
                         LoginStatus.Error("Bad credentials")
                     if(s.remember)
-                        rememberAccount()
+                        rememberAccount(token)
+                    sessionRepo.setUserToken(token, s.username)
                     LoginStatus.LoggedIn
                 } else {
                     loginAsRememberedAccount()

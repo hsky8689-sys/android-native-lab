@@ -1,5 +1,7 @@
 package com.example.comenzi.service
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -13,6 +15,19 @@ import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 import com.example.comenzi.BuildConfig
+import com.example.comenzi.repository.datastore.SessionRepository
+import com.example.comenzi.repository.datastore.getCurrentToken
+import kotlinx.atomicfu.TraceBase
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.Interceptor
+import okhttp3.Response
 
 const val SERVER_URL = "http://${BuildConfig.BASE_URL}:${BuildConfig.BASE_PORT}/"
 interface AuthApi{
@@ -57,20 +72,23 @@ interface ProductsApi{
         @Query("file") file: Multipart
     ): ProductResponse.ProductImageResponse//!!?? Query ala...
 }
-object Session{
+/*object Session{
     var token:String? = null
     var username:String? = null
+}*/
+class AuthInterceptor(private val session: SessionRepository) : Interceptor {
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val token = runBlocking { session.getCurrentToken().first() }
+        val request = chain.request().newBuilder()
+        if (token.isNotEmpty()) request.header("Authorization", "Bearer $token")
+        return chain.proceed(request.build())
+    }
 }
-object Network{
+class Network(session: SessionRepository){
     private val client = OkHttpClient
         .Builder()
-        .addInterceptor { chain ->
-            val request = chain.request().newBuilder()
-            Session.token?.let {
-                request.header("Authorization", "Bearer $it")
-            }
-            chain.proceed(request.build())
-        }.build()
+        .addInterceptor(AuthInterceptor(session))
+        .build()
     private val retrofit = Retrofit.Builder()
         .baseUrl(SERVER_URL)
         .client(client)

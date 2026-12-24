@@ -2,7 +2,6 @@ package com.example.comenzi.views
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.ProductsRepository
 import com.example.comenzi.repository.RestaurantsRepository
@@ -53,7 +52,7 @@ fun RestaurantEditUIState.notEqualToTheOriginal(original: RestaurantDTO) =  orig
 fun RestaurantEditUIState.canSubmit(comparer: RestaurantDTO) = nonBlankFields()  && notEqualToTheOriginal(comparer)
 class EditRestaurantViewModel(
     private var restaurant: RestaurantDTO,
-    private val repo: RestaurantsRepository = AppContainer.restaurantsRepository
+    private val repo: RestaurantsRepository
 ): ViewModel(){
 
     private val _state = MutableStateFlow(restaurant.toRestaurantEditState())
@@ -118,7 +117,7 @@ fun ProductEditUIState.toProductDTO(original: ProductDTO) =
     original.copy(name = name, price = price ?: original.price)
 class EditProductViewModel(
     private var product: ProductDTO,
-    private val repo: ProductsRepository = AppContainer.productsRepository
+    private val repo: ProductsRepository
 ): ViewModel(){
     private val _state = MutableStateFlow(product.toProductEditUIState())
     val state: StateFlow<ProductEditUIState> = _state.asStateFlow()

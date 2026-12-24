@@ -50,15 +50,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.example.comenzi.repository.AppContainer
 import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
+import com.example.comenzi.service.SERVER_URL
 import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.EditStatus
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -66,7 +67,6 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.MapEventsOverlay
 import org.osmdroid.views.overlay.Marker
-import com.example.comenzi.service.SERVER_URL
 
 fun imageUrl(path: String?): String? = when {
     path.isNullOrBlank() -> null
@@ -134,7 +134,9 @@ fun LocationPicker(
 @Composable
 fun RestaurantEditScreen(
     restaurant: RestaurantDTO,
-    vm: EditRestaurantViewModel = viewModel { EditRestaurantViewModel(restaurant, AppContainer.restaurantsRepository) }
+    vm: EditRestaurantViewModel = koinViewModel(key = "restaurant-${restaurant.id}") {
+        parametersOf(restaurant)
+    }
 ){
     val state by vm.state.collectAsState()
     val status = state.status
@@ -238,9 +240,9 @@ fun RestaurantEditScreen(
 @Composable
 fun EditProductScreen(
     product: ProductDTO,
-    vm: EditProductViewModel = viewModel(key = "product-${product.id}")
+    vm: EditProductViewModel = koinViewModel(key = "product-${product.id}")
     {
-        EditProductViewModel(product=product)
+        parametersOf(product)/*EditProductViewModel(product=product)*/
     }
 ){
     val state by vm.state.collectAsState()

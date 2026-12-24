@@ -2,22 +2,18 @@ package com.example.comenzi.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -30,24 +26,27 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.comenzi.repository.AppContainer
-import com.example.comenzi.repository.roomdatabase.DatabaseClient
+import com.example.comenzi.repository.RestaurantsRepository
+import com.example.comenzi.repository.datastore.SessionRepository
 import com.example.comenzi.service.RestaurantDTO
-import com.example.comenzi.service.Session
 import com.example.comenzi.service.networkStatus
 import com.example.comenzi.views.LoginViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.koin.androidx.compose.koinViewModel
 
 sealed interface Screen{
     data object Login: Screen
     data object OrderHistory: Screen
     data object SearchPage : Screen
     data class EditRestaurant(val restaurant: RestaurantDTO): Screen
+    data object SettingsPage : Screen
 }
 fun Screen.EditRestaurant.getRestaurant(): RestaurantDTO = restaurant;
 sealed interface NavEvent{
@@ -62,16 +61,30 @@ sealed interface NavEvent{
     // apasari pe itemii din bara de jos
     data object GoToSearch: NavEvent
     data object GoToHistory: NavEvent
+
+    data object GoToSettings: NavEvent
 }
-class AppViewModel: ViewModel(){
+class AppViewModel(
+    private val sessionRepo: SessionRepository,
+    private val restaurantsRepo: RestaurantsRepository
+): ViewModel(){
     private val _screen = MutableStateFlow<Screen>(Screen.Login);
     val screen: StateFlow<Screen> = _screen.asStateFlow()
-
+    val username: StateFlow<String> = sessionRepo.getCurrentUsername()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),"")
     fun send(event: NavEvent){
         // logout doar local: uitam token-ul, fara apel in backend
         if(event == NavEvent.Logout) {
-            Session.token = null
-            Session.username = null
+            viewModelScope.launch{
+                sessionRepo.setUserToken("","")
+            }
+        }
+        if(event == NavEvent.LoggedIn){
+            viewModelScope.launch{
+                //sessionRepo.setUserToken(Session.username!!, Session.token!!)
+            }
+            //Session.username=null
+            //Session.token=null
         }
         //PROVIZORIU: dupa login sarim direct pe primul restaurant al userului logat
         /*if(event == NavEvent.LoggedIn) {
@@ -85,9 +98,9 @@ class AppViewModel: ViewModel(){
         viewModelScope.launch {
             val restaurant = try {
                 if(id==null)
-                    AppContainer.restaurantsRepository.firstOwned()
+                    restaurantsRepo.firstOwned()
                 else
-                    AppContainer.restaurantsRepository.getById(id).data   // .data = restaurantul din raspuns
+                    restaurantsRepo.getById(id).data   // .data = restaurantul din raspuns
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -135,13 +148,20 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
         is NavEvent.OpenRestaurant -> Screen.EditRestaurant(event.restaurant)
         else -> this
     }
+    Screen.SettingsPage -> when(event){
+        NavEvent.Saved, NavEvent.Back -> Screen.OrderHistory
+        else -> this
+        //TODO
+    }
 }
 @Composable
-fun App(modifier: Modifier= Modifier,
-        app: AppViewModel = viewModel()){
+fun App(modifier: Modifier= Modifier){
     val context = LocalContext.current
     val online by remember{ networkStatus(context) }
         .collectAsState(initial = true)
+    val app: AppViewModel = koinViewModel()
+
+    val username by app.username.collectAsState()
 
     val screen by app.screen.collectAsState()
     BackHandler(enabled = screen is Screen.EditRestaurant) {
@@ -154,7 +174,7 @@ fun App(modifier: Modifier= Modifier,
             Screen.Login -> {
                 LoginScreen(
                     onLoggedIn = { app.send(NavEvent.LoggedIn) },
-                    vm = viewModel{ LoginViewModel(AppContainer.authRepository,DatabaseClient) }
+                    vm = koinViewModel()
                 )
             }
             is Screen.EditRestaurant -> {
@@ -167,9 +187,19 @@ fun App(modifier: Modifier= Modifier,
             }
             Screen.SearchPage -> {
                 SearchPageScreen(
-                    onEditPageAccessed = { id -> app.openRestaurant(id) }
+                    onEditPageAccessed = { id -> app.openRestaurant(id) },
+                    vm = koinViewModel()
                 )
             }
+            /*
+            Screen.SettingsPage -> {
+                SettingsPageScreen(
+                    username = username,
+                    vm = viewModel { SettingsScreenViewModel( UserSettingsRepository(context)) }
+                )
+            }
+            */
+            Screen.SettingsPage -> TODO()
         }
         val textModifier = remember {
             Modifier
@@ -210,6 +240,12 @@ fun AppNavBar(screen: Screen, onEvent: (NavEvent) -> Unit){
             onClick = { onEvent(NavEvent.Logout) },
             icon = { Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null) },
             label = { Text("Logout") }
+        )
+        NavigationBarItem(
+            selected = false,
+            onClick = { onEvent(NavEvent.Logout) },
+            icon = { Icon(Icons.Filled.Settings, contentDescription = "Setări") },
+            label = { Text("Settings") }
         )
     }
 }

@@ -31,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,15 +42,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.example.comenzi.repository.AppContainer
-import com.example.comenzi.repository.roomdatabase.DatabaseClient
-import com.example.comenzi.repository.roomdatabase.User
 import com.example.comenzi.views.LoginStatus
 import com.example.comenzi.views.LoginViewModel
-import kotlinx.coroutines.flow.forEach
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.toList
 
 @SuppressLint("FlowOperatorInvokedInComposition")
 @Composable
@@ -69,11 +61,6 @@ fun LoginScreen(
         }
     }
 
-    val context = LocalContext.current
-    val db = remember {
-        DatabaseClient.getInstance(context)
-    }
-    vm.setDao(db.userDao())
     val accounts by remember {
         vm.getRememberedAccounts()
     }.collectAsState(initial = emptyList())
