@@ -1,5 +1,7 @@
 package com.example.comenzi.screens
 
+import android.annotation.SuppressLint
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +31,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,6 +61,8 @@ import com.example.comenzi.service.SERVER_URL
 import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.EditStatus
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.emptyFlow
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.osmdroid.config.Configuration
@@ -75,14 +80,15 @@ fun imageUrl(path: String?): String? = when {
 }
 @Composable
 fun LocationPicker(
-    initial: LocationDTO?,
-    onPick: (LocationDTO) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    vm: EditRestaurantViewModel
 ){
+    val state by vm.state.collectAsState()
     val context = LocalContext.current
-    val currentOnPick by rememberUpdatedState(onPick)
+    val currentOnPick by rememberUpdatedState(vm::onLocationChange)
 
-    val start = GeoPoint(initial?.latitude ?: 6.7,initial?.longitude ?:7.6)
+    val start = GeoPoint(state.location.latitude,
+                        state.location.longitude)
 
     val mapView = remember {
         Configuration.getInstance().userAgentValue = "ComenziLab/1.0"
@@ -108,6 +114,12 @@ fun LocationPicker(
         }
     }
 
+    LaunchedEffect(state.location) {
+        marker.position = start
+        mapView.controller.animateTo(start)
+        mapView.invalidate()
+    }
+
     DisposableEffect(Unit) {
         mapView.overlays.add(marker)
         mapView.overlays.add(MapEventsOverlay(object : MapEventsReceiver {
@@ -131,6 +143,7 @@ fun LocationPicker(
             .clipToBounds()
     )
 }
+@SuppressLint("ContextCastToActivity")
 @Composable
 fun RestaurantEditScreen(
     restaurant: RestaurantDTO,
@@ -138,8 +151,16 @@ fun RestaurantEditScreen(
         parametersOf(restaurant)
     }
 ){
+    val activity = LocalContext.current as? Activity
     val state by vm.state.collectAsState()
     val status = state.status
+    DisposableEffect(vm) {
+        onDispose {
+            if(activity?.isChangingConfigurations!=true) {
+                vm.onClosed()
+            }
+        }
+    }
     Column(
         modifier = Modifier
                     .fillMaxSize()
@@ -220,31 +241,56 @@ fun RestaurantEditScreen(
             }
         }
         LocationPicker(
-            initial = state.location,
-            onPick = vm::onLocationChange,
-            modifier = Modifier.padding(2.dp).focusGroup()
+            modifier = Modifier.padding(2.dp).focusGroup(),
+            vm = vm
         )
         Column(
 
         ) {
+            Button(
+                onClick = vm::clearChanges,
+                shape = ButtonDefaults.shape,
+                enabled = true,//enabled = TODO
+                modifier = Modifier.wrapContentSize(Alignment.BottomEnd),
+                colors = ButtonColors(
+                    containerColor = Color.Blue,
+                    contentColor = Color.White,
+                    disabledContainerColor = Color.DarkGray,
+                    disabledContentColor = Color.White
+                )
+            ) {
+                if(status == EditStatus.Loading)
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                else
+                    Text("Clear changes", Modifier.padding(24.dp))
+            }
             state.products.forEach {
                 p -> key(p.id)
                 {
-                    EditProductScreen(p)
+                    EditProductScreen(p, vm.cleared)
                 }
             }
         }
     }
 }
 
+@SuppressLint("ContextCastToActivity")
 @Composable
 fun EditProductScreen(
     product: ProductDTO,
+    cleared: SharedFlow<List<ProductDTO>>,
     vm: EditProductViewModel = koinViewModel(key = "product-${product.id}")
     {
         parametersOf(product)/*EditProductViewModel(product=product)*/
     }
 ){
+    val activity = LocalContext.current as? Activity
+    DisposableEffect(vm) {
+        onDispose {
+            if(activity?.isChangingConfigurations!=true)
+                vm.onClosed()
+        }
+    }
     val state by vm.state.collectAsState()
     val status = state.status
 
@@ -253,6 +299,16 @@ fun EditProductScreen(
         fontFamily = FontFamily.Monospace,
         textAlign = TextAlign.End
     )
+
+    // restaurantul anunta "clear" -> fiecare produs isi cauta varianta originala si se reseteaza
+    LaunchedEffect(vm) {
+        cleared.collect { products ->
+            val original = products.find { it.id == product.id }
+            if (original != null)
+                vm.clearChanges(original)
+        }
+    }
+
     Row(
         modifier = Modifier.padding(10.dp)
                            .fillMaxWidth(1f)
@@ -268,7 +324,8 @@ fun EditProductScreen(
             contentDescription = state.name,
             modifier = Modifier.wrapContentSize(Alignment.CenterStart)
                                .size(100.dp)
-                               .fillMaxHeight(),
+                               .fillMaxHeight()
+                               .clipToBounds(),
             alignment = Alignment.CenterStart,
             contentScale = ContentScale.FillBounds,
         )
@@ -295,7 +352,7 @@ fun EditProductScreen(
             )
             when (status) {
                 is EditStatus.Error -> Text(status.message, color = MaterialTheme.colorScheme.error)
-                EditStatus.Edited -> Text("Salvat", color = Color(0xFF2E7D32))
+                EditStatus.Edited -> Text("Saved", color = Color(0xFF2E7D32))
                 else -> {}
             }
         }

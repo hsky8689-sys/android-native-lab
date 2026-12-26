@@ -79,10 +79,11 @@ class AppViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),false)
     val alwaysRemember: StateFlow<Boolean> = preferencesRepo.getAlwaysRemember()
         .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),false)
-    /*
-    fun getByIdFromRoom(id:Int): RestaurantDTO = restaurantDao.getById(id)
+    val saveEditingChanges: StateFlow<Boolean> = preferencesRepo.getKeepEditedChanges()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),true)
+    val displayNotifications: StateFlow<Boolean> = preferencesRepo.getNotifications()
         .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),false)
-    */
+
     fun send(event: NavEvent){
         // logout doar local: uitam token-ul, fara apel in backend
         if(event == NavEvent.Logout) {
@@ -175,12 +176,6 @@ fun App(modifier: Modifier= Modifier){
         app.send(event = NavEvent.Back)
     }
     // ecranul sus (ia tot spatiul ramas), bara jos
-    /*
-    vm: EditProductViewModel = koinViewModel(key = "product-${product.id}")
-    {
-        parametersOf(product)/*EditProductViewModel(product=product)*/
-    }
-    */
     Column(modifier.fillMaxSize()) {
     Box(Modifier.weight(1f)){
         when(val s = screen){

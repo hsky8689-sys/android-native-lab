@@ -40,6 +40,7 @@ val appModule = module {
         AppViewModel(
             get(),
             get(),
+            get(),
             get()
         )
     }
@@ -50,9 +51,16 @@ val appModule = module {
                              get<AppViewModel>().alwaysRemember)
     }
     viewModel { params ->
-        EditRestaurantViewModel(params.get(),get())
+        EditRestaurantViewModel(params.get(),
+                get(),
+                 get(),
+                get())
     }
     viewModel { params ->
-        EditProductViewModel(params.get(),get())
+        EditProductViewModel(params.get(),
+                                get(),
+                          get(),
+                        get()
+        )
     }
 }

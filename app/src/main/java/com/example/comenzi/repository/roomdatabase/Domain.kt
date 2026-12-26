@@ -20,6 +20,7 @@ import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
+import java.lang.reflect.Constructor
 
 @Entity(tableName = "users", indices = [Index("username", unique = true)])
 class User(
@@ -46,11 +47,11 @@ interface RestaurantDao {
     @Query("SELECT * FROM restaurants")
     fun getAll(): Flow<List<SavedRestaurant>>
     @Query("SELECT * FROM restaurants WHERE id=:id")
-    fun getById(id:Int) : Flow<SavedRestaurant>
+    suspend fun getById(id:Long) : SavedRestaurant?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun save(product: SavedRestaurant)
     @Delete
-    suspend fun delete(product: NavEvent.Saved)
+    suspend fun delete(product: SavedRestaurant)
 }
 class Converters {
     private val gson = Gson()
@@ -58,25 +59,39 @@ class Converters {
     fun toJson(r: RestaurantDTO): String = gson.toJson(r)
     @TypeConverter fun fromJson(s: String): RestaurantDTO = gson.fromJson(s, RestaurantDTO::class.java)
 }
-@Database(
-    entities = [User::class, ProductDTO::class, SavedRestaurant::class],
-    version = 2
-)
 @Entity(tableName = "products")
-data class ProductDTO(
-    @PrimaryKey val id: Long,
-    val name: String,
-    // restul rămâne la fel
+data class Product(
+    @PrimaryKey var id: Long,
+    @ColumnInfo(name="name")val name: String,
+    @ColumnInfo(name="price")val price:Long,
+    @ColumnInfo(name="image", defaultValue = "no-image")val image:String?,
+    @ColumnInfo(name="quantity", defaultValue = "1")val quantity:Int?,
+    @ColumnInfo(name = "restaurant") val restaurant:Long
 )
+fun fromRestaurantDTO(restaurant: RestaurantDTO): SavedRestaurant{
+    return SavedRestaurant(id=restaurant.id,data=restaurant)
+}
+fun fromProductDTO(prod: ProductDTO): Product{
+    return Product(id=prod.id,name=prod.name,price=prod.price,image=prod.image,quantity=prod.quantity,restaurant=prod.restaurant)
+}
+fun DTOfromProduct(prod:Product): ProductDTO{
+    return ProductDTO(id=prod.id,name=prod.name,price=prod.price,image=prod.image,quantity=prod.quantity,restaurant=prod.restaurant)
+}
 @Dao
 interface ProductDao {
     @Query("SELECT * FROM products")
-    fun getAll(): Flow<List<ProductDTO>>
+    fun getAll(): Flow<List<Product>>
+    @Query("SELECT * FROM products WHERE id=:id")
+    suspend fun getById(id:Long): Product?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun save(product: ProductDTO)
+    suspend fun save(product: Product)
     @Delete
-    suspend fun delete(product: ProductDTO)
+    suspend fun delete(product: Product)
 }
+@Database(
+    entities = [User::class, Product::class, SavedRestaurant::class],
+    version = 2
+)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao

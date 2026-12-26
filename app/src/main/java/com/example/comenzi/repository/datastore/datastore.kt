@@ -81,6 +81,9 @@ class UserPreferencesRepository(context: Context){
     fun getAlwaysRemember():Flow<Boolean>{
         return getCurrentValue(ALWAYS_REMEMBER_KEY)
     }
+    fun getNotifications():Flow<Boolean>{
+        return getCurrentValue(NOTIFICATIONS)
+    }
     fun getSettings(): Flow<UserSettings> = context.dataStore.data.map { p ->
         UserSettings(
             alwaysRemember = p[ALWAYS_REMEMBER_KEY].toBoolean(),

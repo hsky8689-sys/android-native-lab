@@ -80,4 +80,5 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     ksp(libs.androidx.room.compiler)
     implementation(libs.koin.androidx.compose)
+    implementation(libs.androidx.work.runtime.ktx)
 }
