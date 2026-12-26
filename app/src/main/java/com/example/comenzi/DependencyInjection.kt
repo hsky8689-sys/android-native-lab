@@ -11,6 +11,7 @@ import com.example.comenzi.repository.datastore.UserPreferencesRepository
 import com.example.comenzi.repository.roomdatabase.DatabaseClient
 import com.example.comenzi.screens.AppViewModel
 import com.example.comenzi.service.Network
+import com.example.comenzi.service.Notifier
 import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.LoginViewModel
@@ -33,6 +34,7 @@ val appModule = module {
     single<RestaurantsRepository> { HttpRestaurantsRepository(get<Network>().restaurantsApi) }
     single<ProductsRepository> { HttpProductsRepository(get<Network>().productsApi) }
 
+    single { Notifier(androidContext(), get()) }
     //viewModelOf(::AppViewModel)
     viewModelOf(::SearchPageView)
     viewModelOf(::UserSettingsViewModel)
@@ -54,7 +56,7 @@ val appModule = module {
         EditRestaurantViewModel(params.get(),
                 get(),
                  get(),
-                get())
+                get(),androidContext())
     }
     viewModel { params ->
         EditProductViewModel(params.get(),

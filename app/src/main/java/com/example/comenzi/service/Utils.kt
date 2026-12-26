@@ -15,6 +15,7 @@ import retrofit2.http.GET
 import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -55,19 +56,24 @@ interface ProductsApi{
     suspend fun delete(@Path("id") id:Long): ProductResponse.ProductStandardResponse
     @POST("products")
     suspend fun add(@Body dto: ProductDTO): ProductResponse.ProductStandardResponse
+    @Multipart
     @POST("{id}/image")
     suspend fun changeImage(
-        @Path("id") id:Long,
-        @Query("file") file: Multipart
+        @Path("id") id: Long,
+        @Part file: Multipart
     ): ProductResponse.ProductImageResponse//!!?? Query ala...
 }
 /*object Session{
     var token:String? = null
     var username:String? = null
 }*/
+private val PUBLIC_PATHS = setOf("/users/login", "/users/signup")
 class AuthInterceptor(private val session: SessionRepository) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val token = runBlocking { session.getCurrentToken().first() }
+        val original = chain.request()
+        if (original.url.encodedPath in PUBLIC_PATHS)
+            return chain.proceed(original)
         val request = chain.request().newBuilder()
         if (token.isNotEmpty()) request.header("Authorization", "Bearer $token")
         return chain.proceed(request.build())

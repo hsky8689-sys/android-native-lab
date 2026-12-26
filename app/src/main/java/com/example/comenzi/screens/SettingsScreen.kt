@@ -1,5 +1,9 @@
 package com.example.comenzi.screens
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Label
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,18 +31,15 @@ import com.example.comenzi.views.UserSettingsViewModel
 fun SettingsScreen(
     vm:UserSettingsViewModel
 ){
-    // notificari
-    // always remember me
-    //
-    /*
-    alwaysRemember = p[ALWAYS_REMEMBER_KEY].toBoolean(),
-            notifications = p[NOTIFICATIONS].toBoolean(),
-            deleteExpired = p[DELETE_EXPIRED_SESSIONS].toBoolean(),
-            keepEditedChanges = p[KEEP_EDITED_CHANGES].toBoolean(),
-            showConnection = p[SHOW_INTERNET_CONNECTION].toBoolean()
-    */
     val state by vm.state.collectAsState()
     val status = state.status
+    val askPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted -> /* true = a acceptat */ }
+
+// când userul pornește switch-ul:
+    if (Build.VERSION.SDK_INT >= 33)
+        askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
     Column(
         modifier = Modifier
             .fillMaxSize()

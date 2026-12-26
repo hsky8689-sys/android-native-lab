@@ -1,14 +1,13 @@
 package com.example.comenzi.views
 
+import android.content.Context
 import android.util.Log
-import androidx.compose.runtime.collectAsState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.ProductsRepository
 import com.example.comenzi.repository.RestaurantsRepository
 import com.example.comenzi.repository.datastore.UserPreferencesRepository
-import com.example.comenzi.repository.roomdatabase.DTOfromProduct
 import com.example.comenzi.repository.roomdatabase.Product
 import com.example.comenzi.repository.roomdatabase.ProductDao
 import com.example.comenzi.repository.roomdatabase.RestaurantDao
@@ -16,11 +15,12 @@ import com.example.comenzi.repository.roomdatabase.SavedRestaurant
 import com.example.comenzi.repository.roomdatabase.fromProductDTO
 import com.example.comenzi.repository.roomdatabase.fromRestaurantDTO
 import com.example.comenzi.service.LocationDTO
+import com.example.comenzi.service.NotificationIcon
+import com.example.comenzi.service.Notifier
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.toRestaurantEditState
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,9 +29,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import okio.IOException
-import kotlin.properties.Delegates
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 sealed interface EditStatus{
     data object Idle: EditStatus
@@ -70,8 +70,10 @@ class EditRestaurantViewModel(
     private var restaurant: RestaurantDTO,
     private val repo: RestaurantsRepository,
     private val restaurantDao: RestaurantDao,
-    private val prefs: UserPreferencesRepository
-): ViewModel(){
+    private val prefs: UserPreferencesRepository,
+    private val appContext: Context
+): ViewModel(), KoinComponent {
+    private val notifier: Notifier by inject()
     lateinit var saved: SavedRestaurant
     init {
         viewModelScope.launch {
@@ -113,34 +115,37 @@ class EditRestaurantViewModel(
                 repo.editRestaurant(newRestaurant)
                 restaurant = newRestaurant          // de acum asta e "originalul"
                 restaurantDao.save(fromRestaurantDTO(newRestaurant))
+                notifier.show(4,"Operation succeeded","Restaurant was successfully modified")
                 EditStatus.Edited
             } catch (e: CancellationException) {
                 throw e
             } catch (e: InvalidCredentialsException) {
+                notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                 EditStatus.Error("Restaurantul nu exista sau nu e al tau")
             } catch (e: IOException) {
+                notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                 EditStatus.Error("Could not reach backend due to error " + e.message.toString())
             } catch (e: Exception) {
+                notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                 EditStatus.Error("Exception:${e.message}")
             }
             _state.update { it.copy(status = result) }
         }
     }
     fun clearChanges(){
-        try{
         viewModelScope.launch {
+            try{
             val fromDatabase = repo.getById(restaurant.id)
             if (fromDatabase.data != null) {
                 restaurant = fromDatabase.data
                 _state.value = restaurant.toRestaurantEditState()
                 _cleared.emit(_state.value.products)
             }
-            else{
+            else
                 Log.e("restaurant not found","couldn't fetch restaurant from database")
+            }catch (e: Exception){
+                Log.e("error at clearing restaurant data",e.message?:"Could not fetch restaurant")
             }
-        }
-        }catch (e: Exception){
-            Log.e("error at clearing restaurant data",e.message?:"Could not fetch restaurant")
         }
     }
     fun onClosed(){
@@ -178,7 +183,9 @@ class EditProductViewModel(
     private val repo: ProductsRepository,
     private val productDao: ProductDao,
     private val prefs: UserPreferencesRepository
-): ViewModel(){
+): ViewModel(), KoinComponent
+{
+    private val notifier: Notifier by inject()
     lateinit var saved: Product
     init {
         viewModelScope.launch {
@@ -214,6 +221,7 @@ class EditProductViewModel(
                 val result = try{
                     repo.update(edited.id, edited)
                     product = edited
+                    notifier.show(2,"Operation succeeded","Product was successfully modified")
                     EditStatus.Edited
                 }catch (e: CancellationException){
                     throw e
@@ -222,9 +230,11 @@ class EditProductViewModel(
                     EditStatus.Error(e.message.toString())
                 }
                 catch (e: IOException){
+                    notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                     EditStatus.Error("Could not reach backend due to error "+e.message.toString())
                 }
                 catch (e: Exception){
+                    notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                     EditStatus.Error("Exception:${e.message}")
                 }
                 _state.update { it.copy(status=result) }

@@ -55,9 +55,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import coil3.compose.AsyncImage
 import com.example.comenzi.service.LocationDTO
+import com.example.comenzi.service.NotificationIcon
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.SERVER_URL
+import com.example.comenzi.service.showNotification
 import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.EditStatus
@@ -218,8 +220,13 @@ fun RestaurantEditScreen(
                 )
                 if(status is EditStatus.Error)
                     Text(status.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(3.dp))
-                if(status is EditStatus.Edited)
-                    Text("Restaurant succesfully edited", color = Color(0xFF2E7D32), modifier = Modifier.padding(3.dp))
+                if(status is EditStatus.Edited) {
+                    Text(
+                        "Restaurant succesfully edited",
+                        color = Color(0xFF2E7D32),
+                        modifier = Modifier.padding(3.dp)
+                    )
+                }
             }
             Button(
                 onClick = vm::submit,
@@ -355,6 +362,9 @@ fun EditProductScreen(
                 EditStatus.Edited -> Text("Saved", color = Color(0xFF2E7D32))
                 else -> {}
             }
+            if(status== EditStatus.Edited)
+                showNotification(LocalContext.current,3,"Operation succeeded","Product was successfully modified",
+                    NotificationIcon.SUCCESS)
         }
         IconButton(
             onClick = vm::submit,
