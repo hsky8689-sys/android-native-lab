@@ -12,9 +12,14 @@ val FIRST_MIGRATION : Migration = object : Migration(1,2){
         db.execSQL("CREATE TABLE IF NOT EXISTS `restaurants` (`id` INTEGER NOT NULL, `data` TEXT NOT NULL, PRIMARY KEY(`id`))")
     }
 }
-
+val SECOND_MIGRATION: Migration = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS `pendingOrders` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `data` TEXT NOT NULL, `ownerUsername` TEXT NOT NULL, FOREIGN KEY(`ownerUsername`) REFERENCES `users`(`username`) ON UPDATE NO ACTION ON DELETE CASCADE )")
+        db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pendingOrders_ownerUsername` ON `pendingOrders` (`ownerUsername`)")
+    }
+}
 fun getMigrations(): Array<Migration> {
     //si cate os mai pune idk
-    return listOf(FIRST_MIGRATION).map { it }
+    return listOf(FIRST_MIGRATION,SECOND_MIGRATION).map { it }
                                   .toTypedArray();
 }

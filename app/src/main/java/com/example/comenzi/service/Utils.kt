@@ -1,11 +1,18 @@
 package com.example.comenzi.service
 
+import android.content.Context
+import android.net.Uri
 import com.example.comenzi.BuildConfig
 import com.example.comenzi.repository.datastore.SessionRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
@@ -20,6 +27,13 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 const val SERVER_URL = "http://${BuildConfig.BASE_URL}:${BuildConfig.BASE_PORT}/"
+class PhotoReader(private val context: Context) {
+    suspend fun toPart(uri: Uri): MultipartBody.Part = withContext(Dispatchers.IO) {
+        val bytes = context.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+        val body = bytes.toRequestBody("image/jpeg".toMediaType())
+        MultipartBody.Part.createFormData("file", "photo.jpg", body)
+    }
+}
 interface AuthApi{
     @POST("users/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
@@ -45,6 +59,10 @@ interface OrdersApi{
     suspend fun history(@Query("page")page:Int=0,
                         @Query("size")size:Int=10
     ): OrderHistoryResponse
+    @POST("orders/")
+    suspend fun placeOrder(@Body dto: OrderDTO): OrderPlacementResponse
+    @GET("orders/orderId")
+    suspend fun getOrderDetails(@Query("orderId") id:Long): OrderStatsResponse
 }
 interface ProductsApi{
     @PUT("products/{id}")
@@ -57,10 +75,10 @@ interface ProductsApi{
     @POST("products")
     suspend fun add(@Body dto: ProductDTO): ProductResponse.ProductStandardResponse
     @Multipart
-    @POST("{id}/image")
+    @POST("products/{id}/image")
     suspend fun changeImage(
         @Path("id") id: Long,
-        @Part file: Multipart
+        @Part file: MultipartBody.Part
     ): ProductResponse.ProductImageResponse//!!?? Query ala...
 }
 /*object Session{

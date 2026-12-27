@@ -35,8 +35,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,6 +56,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import android.net.Uri
 import coil3.compose.AsyncImage
 import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.NotificationIcon
@@ -64,7 +68,6 @@ import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.EditStatus
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.emptyFlow
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import org.osmdroid.config.Configuration
@@ -153,6 +156,7 @@ fun RestaurantEditScreen(
         parametersOf(restaurant)
     }
 ){
+    var photo: Uri? by rememberSaveable { mutableStateOf<Uri?>(null) }
     val activity = LocalContext.current as? Activity
     val state by vm.state.collectAsState()
     val status = state.status
@@ -210,7 +214,7 @@ fun RestaurantEditScreen(
                     )
                 )
                 AsyncImage(
-                    model = imageUrl(state.image),
+                    model = photo ?: imageUrl(state.image),
                     contentDescription = state.name,
                     modifier = Modifier.wrapContentSize(Alignment.TopCenter)
                         .size(200.dp)
@@ -218,6 +222,7 @@ fun RestaurantEditScreen(
                     alignment = Alignment.TopCenter,
                     contentScale = ContentScale.Crop,
                 )
+                CameraButton(onPhoto = {photo=it})
                 if(status is EditStatus.Error)
                     Text(status.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(3.dp))
                 if(status is EditStatus.Edited) {
@@ -288,7 +293,7 @@ fun EditProductScreen(
     cleared: SharedFlow<List<ProductDTO>>,
     vm: EditProductViewModel = koinViewModel(key = "product-${product.id}")
     {
-        parametersOf(product)/*EditProductViewModel(product=product)*/
+        parametersOf(product)
     }
 ){
     val activity = LocalContext.current as? Activity
@@ -327,7 +332,7 @@ fun EditProductScreen(
         verticalAlignment = Alignment.CenterVertically
     ) {
         AsyncImage(
-            model = imageUrl(state.image),
+            model = state.photo ?: imageUrl(state.image),
             contentDescription = state.name,
             modifier = Modifier.wrapContentSize(Alignment.CenterStart)
                                .size(100.dp)
@@ -340,6 +345,7 @@ fun EditProductScreen(
             modifier = Modifier.weight(1f),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            CameraButton(onPhoto = vm::onPhotoTaken)
             OutlinedTextField(
                 value = state.name,
                 singleLine = true,

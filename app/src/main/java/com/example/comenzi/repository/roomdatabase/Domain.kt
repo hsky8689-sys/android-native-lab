@@ -6,6 +6,7 @@ import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -16,10 +17,12 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import com.example.comenzi.screens.NavEvent
+import com.example.comenzi.service.OrderDTO
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.google.gson.Gson
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import java.lang.reflect.Constructor
 
 @Entity(tableName = "users", indices = [Index("username", unique = true)])
@@ -53,11 +56,39 @@ interface RestaurantDao {
     @Delete
     suspend fun delete(product: SavedRestaurant)
 }
+@Entity(
+    tableName = "pendingOrders",
+    foreignKeys = [ForeignKey(
+        entity = User::class,
+        parentColumns = ["username"],
+        childColumns = ["ownerUsername"],
+        onDelete = ForeignKey.CASCADE
+    )],
+    indices = [Index("ownerUsername", unique = true)]
+)
+class UnsentOrder(
+    @PrimaryKey(autoGenerate = true) val id:Long,
+    val data: OrderDTO,
+    val ownerUsername:String
+)
+@Dao
+interface OrdersDao{
+    @Query("SELECT data FROM pendingOrders WHERE ownerUsername=:owner")
+    fun getOwnerPendingOrder(owner: String): Flow<OrderDTO?>
+    @Query("UPDATE pendingOrders SET data=:dto WHERE ownerUsername=:owner")
+    suspend fun updateOrder(owner: String, dto: OrderDTO): Int
+    @Query("DELETE FROM pendingOrders WHERE ownerUsername=:owner")
+    suspend fun deleteOrder(owner: String): Int
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun save(order: UnsentOrder)
+}
 class Converters {
     private val gson = Gson()
     @TypeConverter
     fun toJson(r: RestaurantDTO): String = gson.toJson(r)
     @TypeConverter fun fromJson(s: String): RestaurantDTO = gson.fromJson(s, RestaurantDTO::class.java)
+    @TypeConverter fun orderToJson(o: OrderDTO): String = gson.toJson(o)
+    @TypeConverter fun orderFromJson(s: String): OrderDTO = gson.fromJson(s, OrderDTO::class.java)
 }
 @Entity(tableName = "products")
 data class Product(
@@ -89,14 +120,15 @@ interface ProductDao {
     suspend fun delete(product: Product)
 }
 @Database(
-    entities = [User::class, Product::class, SavedRestaurant::class],
-    version = 2
+    entities = [User::class, Product::class, SavedRestaurant::class, UnsentOrder::class],
+    version = 3,
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun userDao(): UserDao
     abstract fun productDao(): ProductDao
     abstract fun restaurantDao(): RestaurantDao
+    abstract fun orderDao() : OrdersDao
 }
 object DatabaseClient{
     private var instance:AppDatabase? = null;

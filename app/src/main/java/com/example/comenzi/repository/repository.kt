@@ -1,7 +1,13 @@
 package com.example.comenzi.repository
 
+import androidx.room.Index
 import com.example.comenzi.service.AuthApi
 import com.example.comenzi.service.LoginRequest
+import com.example.comenzi.service.OrderDTO
+import com.example.comenzi.service.OrderHistoryResponse
+import com.example.comenzi.service.OrderPlacementResponse
+import com.example.comenzi.service.OrderStatsResponse
+import com.example.comenzi.service.OrdersApi
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.ProductResponse
 import com.example.comenzi.service.ProductsApi
@@ -14,6 +20,7 @@ import com.example.comenzi.service.SingleRestaurantResponse
 import com.example.comenzi.service.makeDefaultProductImageResponse
 import com.example.comenzi.service.makeDefaultProductStandardResponse
 import com.example.comenzi.service.makeDefaultRestaurantResponse
+import okhttp3.MultipartBody
 import retrofit2.HttpException
 import retrofit2.http.Multipart
 
@@ -26,7 +33,7 @@ interface ProductsRepository{
     suspend fun update(id:Long,dto: ProductDTO): ProductResponse.ProductStandardResponse
     suspend fun delete(id:Long): ProductResponse.ProductStandardResponse
     suspend fun add(dto: ProductDTO): ProductResponse.ProductStandardResponse
-    suspend fun changeImage(id:Long,file: Multipart): ProductResponse.ProductImageResponse
+    suspend fun changeImage(id:Long,file: MultipartBody.Part): ProductResponse.ProductImageResponse
 }
 interface RestaurantsRepository {
     suspend fun getById(id: Long): SingleRestaurantResponse
@@ -37,6 +44,11 @@ interface RestaurantsRepository {
     suspend fun searchRestaurants()
     suspend fun editRestaurantImage()
     suspend fun addRestaurant(dto: RestaurantDTO)*/
+}
+interface OrdersRepository{
+    suspend fun history(page:Int=0,size:Int=10): OrderHistoryResponse
+    suspend fun placeOrder(dto: OrderDTO): OrderPlacementResponse
+    suspend fun getOrderDetaios(id:Long): OrderStatsResponse
 }
 class HttpProductsRepository(private val api: ProductsApi) : ProductsRepository{
     override suspend fun update(id: Long, dto: ProductDTO): ProductResponse.ProductStandardResponse {
@@ -63,7 +75,10 @@ class HttpProductsRepository(private val api: ProductsApi) : ProductsRepository{
             return makeDefaultProductStandardResponse(e.message())
         }
     }
-    override suspend fun changeImage(id: Long, file: Multipart) : ProductResponse.ProductImageResponse{
+    override suspend fun changeImage(
+        id: Long,
+        file: MultipartBody.Part
+    ) : ProductResponse.ProductImageResponse{
         try{
             return api.changeImage(id,file)
         }catch (e: HttpException){
@@ -121,5 +136,44 @@ class HttpAuthRepository(private val api: AuthApi):
         }catch (e: HttpException){
             throw e
         }
+    }
+}
+class HttpOrdersRepository(private val api: OrdersApi): OrdersRepository{
+    override suspend fun history(
+        page: Int,
+        size: Int
+    ): OrderHistoryResponse {
+        var res: OrderHistoryResponse
+        try{
+            res = api.history(page=page,size=size)
+        }catch (e: Exception) {
+            return OrderHistoryResponse(
+                orders = emptyList(),
+                page = -1,
+                totalPages = -1,
+                last = false
+            )
+        }
+        return res
+    }
+
+    override suspend fun placeOrder(dto: OrderDTO): OrderPlacementResponse {
+        var res: OrderPlacementResponse
+        try{
+            res = api.placeOrder(dto)
+        }catch (e: Exception){
+            return OrderPlacementResponse(message = e.message ?: "Could not reach backend",id=null)
+        }
+        return res
+    }
+
+    override suspend fun getOrderDetaios(id: Long): OrderStatsResponse {
+        var res: OrderStatsResponse
+        try{
+            res = api.getOrderDetails(id)
+        }catch (e: Exception){
+            return OrderStatsResponse(message = e.message ?: "Could not reach backend",order=null)
+        }
+        return res
     }
 }

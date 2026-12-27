@@ -13,7 +13,7 @@ data class ProductDTO(
     val name:String,
     val price:Long,
     val image:String?,
-    val quantity:Int?,
+    var quantity:Int?,
     val restaurant:Long
 )
 fun Location.toDTO() = LocationDTO(latitude = latitude, longitude = longitude)
@@ -82,6 +82,14 @@ sealed class QueryResponse
     abstract val totalElements:Int
     abstract val last: Boolean
 }
+data class OrderStatsResponse(
+    val message: String,
+    val order: OrderDTO?
+)
+data class OrderPlacementResponse(
+    val message: String,
+    val id:Long?
+)
 data class RestaurantsQueryResponse(
     override val message: String,
     val restaurants:List<RestaurantDTO>,

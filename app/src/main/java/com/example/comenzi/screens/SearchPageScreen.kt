@@ -26,7 +26,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,12 +47,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.example.comenzi.views.PlaceOrdersViewModel
 import com.example.comenzi.views.SearchPageView
 
 @Composable
 fun SearchPageScreen(
     onEditPageAccessed: (Long?)->Unit,
-    vm: SearchPageView
+    vm: SearchPageView,
+    orderVm: PlaceOrdersViewModel
 ){
     //un scrollable page care de fiecare data cand ajunge la fund
     //sa verifice in view daca e ultima ? da -> incarca urmatoarea pagina din backend
@@ -58,8 +62,13 @@ fun SearchPageScreen(
     // ca structura lista de rows care sa contina: imaginea restaurantului,numele (daca apasa pe el utilizatorul deschide edit page)
     val searchState by vm.state.collectAsState()
     val scroll = rememberScrollState()
-    LaunchedEffect(Unit) {
-        vm.triggerQuery()
+    val nearEnd by remember {
+        derivedStateOf {
+            scroll.value >= scroll.maxValue - 400
+        }
+    }
+    LaunchedEffect(nearEnd) {
+        if(nearEnd) vm.triggerQuery()
     }
     val items = searchState.response
     Column(
@@ -175,7 +184,7 @@ fun SearchPageScreen(
                             }
                         }
                         IconButton(
-                            onClick = { /*TODO add to order*/},
+                            onClick = { orderVm.addProduct(product) },
                             enabled = true,
                             modifier = Modifier.wrapContentWidth(Alignment.End)
                         ) {

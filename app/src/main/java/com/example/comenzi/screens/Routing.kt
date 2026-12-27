@@ -4,13 +4,20 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -19,9 +26,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -36,7 +45,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -48,6 +56,7 @@ sealed interface Screen{
     data object SearchPage : Screen
     data class EditRestaurant(val restaurant: RestaurantDTO): Screen
     data object SettingsPage : Screen
+    data object PlaceOrder: Screen
 }
 fun Screen.EditRestaurant.getRestaurant(): RestaurantDTO = restaurant;
 sealed interface NavEvent{
@@ -161,6 +170,10 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
         NavEvent.Saved, NavEvent.Back -> Screen.SearchPage
         else -> this
     }
+    Screen.PlaceOrder -> when(event){
+        NavEvent.Saved, NavEvent.Back -> Screen.SearchPage
+        else -> this
+    }
 }
 @Composable
 fun App(modifier: Modifier= Modifier){
@@ -178,6 +191,20 @@ fun App(modifier: Modifier= Modifier){
     // ecranul sus (ia tot spatiul ramas), bara jos
     Column(modifier.fillMaxSize()) {
     Box(Modifier.weight(1f)){
+        if(screen!= Screen.Login) {
+            Column(
+                Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Spacer(Modifier.height(80.dp))
+            }
+            FloatingActionButton(
+                onClick = {},
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+            ) {
+                Icon(Icons.Filled.ShoppingBag, contentDescription = "View order")
+            }
+        }
         when(val s = screen){
             Screen.Login -> {
                 LoginScreen(
@@ -196,7 +223,8 @@ fun App(modifier: Modifier= Modifier){
             Screen.SearchPage -> {
                 SearchPageScreen(
                     onEditPageAccessed = { id -> app.openRestaurant(alwaysRemember,id) },
-                    vm = koinViewModel()
+                    vm = koinViewModel(),
+                    orderVm = koinViewModel()
                 )
             }
             Screen.SettingsPage -> {
@@ -204,7 +232,11 @@ fun App(modifier: Modifier= Modifier){
                     vm = koinViewModel()
                 )
             }
-
+            Screen.PlaceOrder -> {
+                PlaceOrderScreen(
+                    vm = koinViewModel()
+                )
+            }
         }
         val textModifier = remember {
             Modifier

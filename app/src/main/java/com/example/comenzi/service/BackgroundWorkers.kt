@@ -1,5 +1,6 @@
 package com.example.comenzi.service
 
+import android.annotation.SuppressLint
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.OneTimeWorkRequestBuilder
@@ -19,6 +20,7 @@ class RemoveSavedAccountsWithExpiredTokensWorker(
 KoinComponent{
     private val userDao: UserDao by inject()
     private val prefs: UserPreferencesRepository by inject()
+    @SuppressLint("SuspiciousIndentation")
     override suspend fun doWork(): Result{
         if(!prefs.getDeleteExpiredSessions().first())
             return Result.success()

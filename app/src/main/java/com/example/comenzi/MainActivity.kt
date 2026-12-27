@@ -1,5 +1,6 @@
 package com.example.comenzi
 
+import android.Manifest
 import android.app.Application
 import android.os.Build
 import android.os.Bundle
@@ -15,12 +16,10 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.WorkManager
 import com.example.comenzi.screens.App
 import com.example.comenzi.service.createChannel
-import com.example.comenzi.service.notificationRequest
 import com.example.comenzi.service.removeExpired
 import com.example.comenzi.ui.theme.ComenziTheme
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.context.GlobalContext.startKoin
-import android.Manifest
 
 
 class GlobalBadClass : Application() {

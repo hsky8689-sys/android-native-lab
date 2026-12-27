@@ -1,6 +1,7 @@
 package com.example.comenzi.views
 
 import android.content.Context
+import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -17,6 +18,7 @@ import com.example.comenzi.repository.roomdatabase.fromRestaurantDTO
 import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.NotificationIcon
 import com.example.comenzi.service.Notifier
+import com.example.comenzi.service.PhotoReader
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.toRestaurantEditState
@@ -29,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import okhttp3.MultipartBody
 import okio.IOException
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
@@ -59,13 +62,15 @@ fun RestaurantEditUIState.toRestaurantDTO(id:Long,ownerId:Long) = RestaurantDTO(
 /* poate da submit daca 1) nu sunt toate field-urile egale cu ce avea restaurantul by default
                         2) nu avem vreun field null
 * */
+fun RestaurantEditUIState.onlyThePicDiffers(original: RestaurantDTO) = original.image != image
 fun RestaurantEditUIState.nonBlankFields() = name.isNotBlank() && adress.isNotBlank()
 fun RestaurantEditUIState.notEqualToTheOriginal(original: RestaurantDTO) =  original.name!=name ||
                                                                   original.location!=location ||
                                                                   original.adress != adress ||
                                                                   original.image != image ||
                                                                   original.products != products
-fun RestaurantEditUIState.canSubmit(comparer: RestaurantDTO) = nonBlankFields()  && notEqualToTheOriginal(comparer)
+fun RestaurantEditUIState.canSubmit(comparer: RestaurantDTO) = (nonBlankFields()  && notEqualToTheOriginal(comparer))
+        || onlyThePicDiffers(comparer)
 class EditRestaurantViewModel(
     private var restaurant: RestaurantDTO,
     private val repo: RestaurantsRepository,
@@ -160,7 +165,8 @@ data class ProductEditUIState(
     val name:String="",
     val image:String?="",
     val priceText:String="",
-    val status: EditStatus = EditStatus.Idle
+    val status: EditStatus = EditStatus.Idle,
+    val photo:Uri? = null
 ){
     val price:Long? get() = priceText.toLongOrNull()
 }
@@ -168,7 +174,7 @@ fun ProductEditUIState.canSubmit(original: ProductDTO): Boolean {
     val p = price ?: return false
     if (name.isBlank() || p <= 0) return false
     if (status == EditStatus.Loading) return false
-    return name != original.name || p != original.price
+    return name != original.name || p != original.price || photo!=null
 }
 fun ProductDTO.toProductEditUIState(): ProductEditUIState = ProductEditUIState(
     name = name,
@@ -208,19 +214,32 @@ class EditProductViewModel(
     fun onImageChanged(v:String){
         _state.update { it.copy(image=v, status = EditStatus.Idle) }
     }
-    fun canSubmit(): Boolean = _state.value.canSubmit(product)
     fun onPriceChanged(v:String){
         if (v.all { it.isDigit() })
             _state.update { it.copy(priceText = v, status = EditStatus.Idle) }
     }
+    fun canSubmit(): Boolean = _state.value.canSubmit(product)
+    private val photos: PhotoReader by inject()
+    fun onPhotoTaken(uri: Uri){
+        _state.update {
+            it.copy(photo=uri,status= EditStatus.Idle)
+        }
+    }
     fun submit(){
         if(canSubmit()){
             val edited = _state.value.toProductDTO(product)
+            val photo = _state.value.photo
             _state.update { it.copy(status = EditStatus.Loading) }
             viewModelScope.launch {
                 val result = try{
                     repo.update(edited.id, edited)
-                    product = edited
+                    var updated = edited
+                    if(photo!=null){
+                        val saved = repo.changeImage(edited.id,photos.toPart(photo)).data
+                            ?: throw IllegalStateException("Backend refused the photo")
+                        updated = edited.copy(image = saved.image)
+                    }
+                    product = updated
                     notifier.show(2,"Operation succeeded","Product was successfully modified")
                     EditStatus.Edited
                 }catch (e: CancellationException){
@@ -237,7 +256,7 @@ class EditProductViewModel(
                     notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                     EditStatus.Error("Exception:${e.message}")
                 }
-                _state.update { it.copy(status=result) }
+                _state.update { it.copy(status=result, photo = null) }
             }
         }
     }
