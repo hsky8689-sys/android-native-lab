@@ -1,5 +1,7 @@
 package com.example.comenzi.screens
 
+import android.os.Build
+import androidx.annotation.RequiresExtension
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -24,12 +28,14 @@ import coil3.compose.AsyncImage
 import com.example.comenzi.views.PlaceOrdersViewModel
 
 
+@RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
 @Composable
 fun PlaceOrderScreen(
     vm: PlaceOrdersViewModel
-){
+) {
     val state by vm.state.collectAsState()
     val order = state.dto
+    val scroll = rememberScrollState()
     val mod = remember {
         Modifier
             .wrapContentSize(Alignment.TopCenter)
@@ -40,36 +46,45 @@ fun PlaceOrderScreen(
     }
     Column(
         modifier = Modifier.wrapContentSize()
-                           .fillMaxWidth()
-                           .background(color=Color.Blue)
-                           .padding(5.dp),
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .background(color = Color.Blue)
+            .verticalScroll(scroll)
+            .padding(5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceEvenly
-    ){
+    ) {
         order.products.forEach {
             Row(
-
+                modifier = Modifier,
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 AsyncImage(
                     model = imageUrl(it.image),
                     contentDescription = it.name,
-                    modifier = Modifier.wrapContentSize(Alignment.TopCenter)
-                        .size(200.dp)
-                        .fillMaxHeight(),
+                    modifier = Modifier.wrapContentSize(Alignment.CenterStart)
+                        .size(150.dp)
+                        .fillMaxWidth(),
                     alignment = Alignment.TopCenter,
                     contentScale = ContentScale.Crop,
                 )
-                androidx.compose.material3.Button(
-                    enabled = true,
-                    onClick = { vm.addProduct(it) }
-                ){
-                    Text("+")
-                }
-                androidx.compose.material3.Button(
-                    enabled = true,
-                    onClick = { vm.removeProduct(it) }
-                ){
-                    Text("-")
+                Column() {
+                    androidx.compose.material3.Button(
+                        enabled = true,
+                        onClick = { vm.addProduct(it) }
+                    ) {
+                        Text("+")
+                    }
+                    androidx.compose.material3.Button(
+                        enabled = true,
+                        onClick = { vm.removeProduct(it) }
+                    ) {
+                        Text("-")
+                    }
+                    Text(it.name)
+                    Text("Price:${it.price}")
+                    Text("Quantity:${it.quantity ?: 1}")
                 }
             }
         }
@@ -89,8 +104,10 @@ fun PlaceOrderScreen(
             ) {
                 Text("Clear order")
             }
-            Text(text="Total price:${vm.getOrderPrice()} RON",
-                 modifier = mod)
+            Text(
+                text = "Total price:${vm.getOrderPrice()} RON",
+                modifier = mod
+            )
         }
     }
 }

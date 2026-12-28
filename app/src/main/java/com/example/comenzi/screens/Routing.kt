@@ -2,12 +2,15 @@ package com.example.comenzi.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +31,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -71,6 +75,7 @@ sealed interface NavEvent{
     // apasari pe itemii din bara de jos
     data object GoToSearch: NavEvent
     data object GoToHistory: NavEvent
+    data object GoToOrder : NavEvent
 
     data object GoToSettings: NavEvent
 }
@@ -138,6 +143,7 @@ fun Screen.nextFromNavBar(event: NavEvent): Screen? = when(event){
     NavEvent.GoToSearch -> Screen.SearchPage
     NavEvent.GoToHistory -> Screen.OrderHistory
     NavEvent.GoToSettings -> Screen.SettingsPage
+    NavEvent.GoToOrder -> Screen.PlaceOrder
     NavEvent.Logout -> Screen.Login
     else -> null        // nu e eveniment de bara -> decide ecranul curent
 }
@@ -199,10 +205,20 @@ fun App(modifier: Modifier= Modifier){
                 Spacer(Modifier.height(80.dp))
             }
             FloatingActionButton(
-                onClick = {},
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
+                onClick = { app.send(NavEvent.GoToOrder) },
+                modifier = Modifier.align(Alignment.BottomEnd)
+                                   .padding(16.dp)
+                                   .size(70.dp)
+                                   .zIndex(10f)
             ) {
-                Icon(Icons.Filled.ShoppingBag, contentDescription = "View order")
+                Column(
+                    modifier = Modifier.wrapContentSize(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(Icons.Filled.ShoppingBag, contentDescription = "View order")
+                    Text("My order")
+                }
             }
         }
         when(val s = screen){
@@ -276,7 +292,7 @@ fun AppNavBar(screen: Screen, onEvent: (NavEvent) -> Unit){
         NavigationBarItem(
             selected = false,
             onClick = { onEvent(NavEvent.GoToSettings) },
-            icon = { Icon(Icons.Filled.Settings, contentDescription = "Setări") },
+            icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
             label = { Text("Settings") }
         )
         NavigationBarItem(

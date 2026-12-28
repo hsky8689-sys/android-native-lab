@@ -29,15 +29,18 @@ import java.lang.reflect.Constructor
 class User(
     @PrimaryKey(autoGenerate = true) val uid:Int,
     @ColumnInfo(name = "username") val username:String,
-    @ColumnInfo(name = "jwt") val jwt:String
+    @ColumnInfo(name = "jwt") val jwt:String,
+    @ColumnInfo(name = "showAtLogin", defaultValue = 1.toString())val show: Int
 )
 
 @Dao
 interface UserDao{
-    @Query("SELECT * FROM users")
+    @Query("SELECT * FROM users WHERE showAtLogin=1")
     fun getAll(): Flow<List<User>>
     @Query("SELECT * FROM users WHERE uid=:uid")
-    suspend fun getByUid(uid:Int): User
+    suspend fun getByUid(uid:Int): User?
+    @Query("SELECT * FROM users WHERE username=:username")
+    suspend fun getByUsername(username: String): User?
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(vararg users:User)
     @Delete
@@ -121,7 +124,7 @@ interface ProductDao {
 }
 @Database(
     entities = [User::class, Product::class, SavedRestaurant::class, UnsentOrder::class],
-    version = 3,
+    version = 4,
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

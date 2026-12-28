@@ -7,6 +7,8 @@ import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.datastore.SessionRepository
 import com.example.comenzi.repository.roomdatabase.User
 import com.example.comenzi.repository.roomdatabase.UserDao
+import com.example.comenzi.service.isExpired
+import com.example.comenzi.service.showNotification
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -59,12 +61,17 @@ class LoginViewModel(
     }
     suspend fun loginAsRememberedAccount(){
         val uid = _state.value.selectedUid?:error("Requested uid is unknown")
-        val res = dao.getByUid(uid)
+        val res = dao.getByUid(uid) ?: return
+        if(isExpired(res.jwt)){
+            //showNotification()
+            dao.delete(res)
+            throw CancellationException("Expired token")
+        }
         sessionRepo.setUserToken(res.jwt,res.username)
     }
     suspend fun rememberAccount(token:String){
         val s = _state.value
-        val user = User(0,s.username, token)
+        val user = User(0,s.username, token,1)
         dao.insertAll(user)
     }
     fun submit(){

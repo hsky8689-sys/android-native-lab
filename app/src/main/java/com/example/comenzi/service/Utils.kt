@@ -25,6 +25,10 @@ import retrofit2.http.PUT
 import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.UUID
 
 const val SERVER_URL = "http://${BuildConfig.BASE_URL}:${BuildConfig.BASE_PORT}/"
 class PhotoReader(private val context: Context) {
@@ -59,7 +63,7 @@ interface OrdersApi{
     suspend fun history(@Query("page")page:Int=0,
                         @Query("size")size:Int=10
     ): OrderHistoryResponse
-    @POST("orders/")
+    @POST("orders")
     suspend fun placeOrder(@Body dto: OrderDTO): OrderPlacementResponse
     @GET("orders/orderId")
     suspend fun getOrderDetails(@Query("orderId") id:Long): OrderStatsResponse
@@ -112,3 +116,5 @@ class Network(session: SessionRepository){
     val productsApi: ProductsApi  = retrofit.create(ProductsApi::class.java)
     val restaurantsApi:RestaurantsApi = retrofit.create(RestaurantsApi::class.java)
 }
+fun newIdempotencyKey():String = UUID.randomUUID().toString()
+fun newLocal():String = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).format(Date())

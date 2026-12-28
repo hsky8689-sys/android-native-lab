@@ -62,10 +62,11 @@ data class RestaurantPageResponse(
     val last: Boolean
 )
 data class OrderDTO(
-    val id:Long,
+    val id:Long?,
     val orderTime:String,
     val products:List<ProductDTO>,
-    val totalPrice:Long?
+    val totalPrice:Long,
+    val idempotencyKey:String?=null
 )
 data class OrderHistoryResponse(
     val orders:List<OrderDTO>,

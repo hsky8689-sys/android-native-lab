@@ -240,6 +240,7 @@ class EditProductViewModel(
                         updated = edited.copy(image = saved.image)
                     }
                     product = updated
+                    _state.update { it.copy(image = updated.image, photo = null) }
                     notifier.show(2,"Operation succeeded","Product was successfully modified")
                     EditStatus.Edited
                 }catch (e: CancellationException){
@@ -256,7 +257,7 @@ class EditProductViewModel(
                     notifier.show(3,"Operation Failed","Could not reach the servers", NotificationIcon.ERROR)
                     EditStatus.Error("Exception:${e.message}")
                 }
-                _state.update { it.copy(status=result, photo = null) }
+                _state.update { it.copy(status=result) }
             }
         }
     }

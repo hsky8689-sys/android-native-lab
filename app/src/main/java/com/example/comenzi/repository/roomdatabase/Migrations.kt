@@ -18,6 +18,11 @@ val SECOND_MIGRATION: Migration = object : Migration(2, 3) {
         db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_pendingOrders_ownerUsername` ON `pendingOrders` (`ownerUsername`)")
     }
 }
+val THIRD_MIGRATION : Migration = object : Migration(3,4){
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `Users` ADD COLUMN `showAtLogin` BOOLEAN DEFAULT TRUE")
+    }
+}
 fun getMigrations(): Array<Migration> {
     //si cate os mai pune idk
     return listOf(FIRST_MIGRATION,SECOND_MIGRATION).map { it }

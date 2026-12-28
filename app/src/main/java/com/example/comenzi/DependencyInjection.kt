@@ -42,8 +42,6 @@ val appModule = module {
     single { PhotoReader(androidContext()) }
 
     single { Notifier(androidContext(), get()) }
-    //viewModelOf(::AppViewModel)
-    //viewModelOf(::SearchPageView)
     viewModelOf(::UserSettingsViewModel)
     viewModel{
         SearchPageView(
@@ -72,6 +70,7 @@ val appModule = module {
     }
     viewModel {
         PlaceOrdersViewModel(
+            get(),
             get(),
             get(),
             get()

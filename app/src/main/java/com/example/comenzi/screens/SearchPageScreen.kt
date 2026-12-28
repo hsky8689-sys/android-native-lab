@@ -181,14 +181,14 @@ fun SearchPageScreen(
                                         fontSize = TextUnit(value = 3.5f, type = TextUnitType.Em)
                                     )
                                 )
+                                IconButton(
+                                    onClick = { orderVm.addProduct(product) },
+                                    enabled = true,
+                                    modifier = Modifier.wrapContentWidth(Alignment.End)
+                                ) {
+                                    Text("+")
+                                }
                             }
-                        }
-                        IconButton(
-                            onClick = { orderVm.addProduct(product) },
-                            enabled = true,
-                            modifier = Modifier.wrapContentWidth(Alignment.End)
-                        ) {
-                            Text("+")
                         }
                     }
                 }

@@ -1,26 +1,45 @@
 package com.example.comenzi.views
 
+import android.net.http.NetworkException
+import android.os.Build
+import androidx.annotation.RequiresExtension
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.room.FtsOptions
+import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.OrdersRepository
 import com.example.comenzi.repository.datastore.SessionRepository
 import com.example.comenzi.repository.roomdatabase.OrdersDao
+import com.example.comenzi.repository.roomdatabase.UnsentOrder
+import com.example.comenzi.repository.roomdatabase.User
+import com.example.comenzi.repository.roomdatabase.UserDao
+import com.example.comenzi.service.NotificationIcon
+import com.example.comenzi.service.Notifier
 import com.example.comenzi.service.OrderDTO
 import com.example.comenzi.service.ProductDTO
+import com.example.comenzi.service.newIdempotencyKey
+import com.example.comenzi.service.newLocal
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okio.IOException
+import org.koin.core.Koin
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
+import java.util.Date
+import kotlin.collections.sumOf
 
 sealed interface PlaceOrderState
 {
     data object Idle: PlaceOrderState
     data object Loading: PlaceOrderState
     data object Placed: PlaceOrderState
-    data class Error(val message:String)
+    data class Error(val message:String) : PlaceOrderState
 }
 data class PlaceOrderUIState(
     val dto: OrderDTO,
@@ -29,9 +48,11 @@ data class PlaceOrderUIState(
 class PlaceOrdersViewModel(
     private val sessionRepo: SessionRepository,
     private val dao: OrdersDao,
+    private val userDao: UserDao,
     private val repo: OrdersRepository
-): ViewModel(){
-    private val defaultOrder = OrderDTO(0,"",emptyList(),0)
+): ViewModel(), KoinComponent{
+    private val notifier: Notifier by inject()
+    private val defaultOrder = OrderDTO(null,"",emptyList(),0)
     private var username:String = ""
     private val _order = MutableStateFlow(defaultOrder)
     val order: StateFlow<OrderDTO> = _order.asStateFlow()
@@ -58,44 +79,86 @@ class PlaceOrdersViewModel(
         return dto.products.sumOf { it->it.quantity?:1 }
     }
     fun getOrderPrice():Long{
-        return dto.products.sumOf { it -> it.price }
+        return dto.products.sumOf { it -> it.price * (it.quantity?:1) }
     }
     fun addProduct(product: ProductDTO){
-        if(dto.products.find { it.id==product.id }==null) {
-            product.quantity = 1
-            dto.products.plus(product)
-        }else{
-            dto.products.filter { it.id==product.id }
-                .forEach { it-> it.quantity = it.quantity?.plus(1) }
+        val found = dto.products.find { it->it.id==product.id }
+        val q = if(found==null) 0
+                else found.quantity ?: 0
+        if(dto.products.isEmpty()){
+            setOrder(dto.copy(products = listOf(product.copy(quantity = 1))))
+            return
         }
+        val newList:List<ProductDTO> =
+                if (q == 0)
+                    dto.products + product.copy(quantity = 1)
+                else
+                    dto.products.map {
+                        if (it.id == product.id)
+                            it.copy(quantity = q + 1)
+                        else it
+                    }
+        setOrder(dto.copy(products = newList))
     }
     fun removeProduct(product: ProductDTO){
         val found = dto.products.find { it->it.id==product.id  }
-        if(found==null)return
-        if(found.quantity==null || found.quantity==1){
-            dto.products.minus(product)
-        }
-        else dto.products.filter { it->it.id==product.id }
-            .forEach { it-> it.quantity = it.quantity?.minus(1) }
+            ?: return
+        val q = found.quantity ?: 1
+        val newList =
+            if (q <= 1) dto.products.filter { it.id != product.id }
+            else dto.products.map {
+                if(it.id==product.id)
+                    it.copy(quantity = q-1) else it
+            }
+        setOrder(dto.copy(products = newList))
     }
     fun clearOrder(){
-        for(i in 0..dto.products.size)
-            dto.products.minus(dto.products[i])
+        runBlocking { dao.deleteOrder(username) }
+        setOrder(dto.copy(products = emptyList()))
     }
+    @RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
     fun onSubmit(){
         if(!canSubmit())return
         _state.update { it.copy(status = PlaceOrderState.Loading) }
         viewModelScope.launch {
-        val result =
-            try {
-                val response = repo.placeOrder(dto)
-                if(response.id==null)
-                    throw Exception("Could not place the order")
-                PlaceOrderState.Placed
-            }catch (e: Exception){
-                PlaceOrderState.Error("Could not reach the servers")
+        val result: PlaceOrderState =
+        try {
+                val sentOrder = dto.copy(
+                    id = null,
+                    orderTime = newLocal(),
+                    idempotencyKey = dto.idempotencyKey ?: newIdempotencyKey())
+                setOrder(sentOrder)
+                val response = repo.placeOrder(sentOrder)
+                if(response.id==null) {
+                    notifier.show(6,"Warning","Could not place the order", NotificationIcon.ERROR)
+                    PlaceOrderState.Error("Could not place the order")
+                }
+                else {
+                    notifier.show(7,"Success","Your order has been succesfully placed")
+                    setOrder(defaultOrder)
+                    PlaceOrderState.Placed
+                }
+            } catch (e: InvalidCredentialsException){
+                    notifier.show(6,"Warning","Could not reach the servers", NotificationIcon.ERROR)
+                    PlaceOrderState.Error("Could not reach backend")
+            } catch (e: IOException){
+                    notifier.show(6,"Warning","Could not place the order", NotificationIcon.ERROR)
+                    PlaceOrderState.Error("Could not reach backend due to error "+e.message.toString())
+            } catch (e: NetworkException){
+                    notifier.show(6,"Warning","Could not reach the servers", NotificationIcon.ERROR)
+                    PlaceOrderState.Error("Could not reach backend due to error "+e.message.toString())
             }
-            _state.update { it.copy(status=result as PlaceOrderState) }
+            _state.update { it.copy(status=result) }
+            if(result!= PlaceOrderState.Placed) {
+                if(userDao.getByUsername(username)==null)
+                    userDao.insertAll(User(
+                        0,
+                        username,
+                        sessionRepo.getCurrentToken().first(),
+                        0)
+                    )
+                dao.save(UnsentOrder(0, dto, username))
+            }
         }
     }
 }
