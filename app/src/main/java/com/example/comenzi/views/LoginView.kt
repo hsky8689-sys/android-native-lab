@@ -67,11 +67,11 @@ class LoginViewModel(
             dao.delete(res)
             throw CancellationException("Expired token")
         }
-        sessionRepo.setUserToken(res.jwt,res.username)
+        sessionRepo.setUserToken(res.jwt,res.username,res.userId)
     }
-    suspend fun rememberAccount(token:String){
+    suspend fun rememberAccount(token:String,userId:Long?){
         val s = _state.value
-        val user = User(0,s.username, token,1)
+        val user = User(0,s.username, token,1,userId)
         dao.insertAll(user)
     }
     fun submit(){
@@ -81,12 +81,13 @@ class LoginViewModel(
         viewModelScope.launch {
             val result = try{
                 if(s.selectedUid==null) {
-                    val token = auth.login(s.username, s.password)
+                    val logged = auth.login(s.username, s.password)
+                    val token = logged.jwt
                     if(token=="")
                         LoginStatus.Error("Bad credentials")
                     if(s.remember)
-                        rememberAccount(token)
-                    sessionRepo.setUserToken(token, s.username)
+                        rememberAccount(token,logged.id)
+                    sessionRepo.setUserToken(token, s.username, logged.id)
                     LoginStatus.LoggedIn
                 } else {
                     loginAsRememberedAccount()

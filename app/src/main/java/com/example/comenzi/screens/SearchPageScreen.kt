@@ -1,5 +1,6 @@
 package com.example.comenzi.screens
 
+import android.hardware.camera2.params.ColorSpaceProfiles
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +58,9 @@ import com.example.comenzi.views.SearchPageView
 
 @Composable
 fun SearchPageScreen(
+    userId: Long?,
     onEditPageAccessed: (Long?)->Unit,
+    onToggleLocation: () -> Unit,
     vm: SearchPageView,
     orderVm: PlaceOrdersViewModel
 ){
@@ -80,17 +83,19 @@ fun SearchPageScreen(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        SearchModeMenu(searchState.queryType,vm::changeMode)
+        SearchModeMenu(searchState.queryType,vm::changeMode,onToggleLocation)
         OutlinedTextField(
             value = searchState.textQuery,
             singleLine = true,
+            enabled = searchState.queryType != SearchMode.LOCATION &&
+                      searchState.queryType != SearchMode.USER_RESTAURANTS,
             onValueChange = vm::changeQueryText,
-            label = { Text("Name:") },
+            label = { Text("Search:") },
             modifier = Modifier.weight(1f)
         )
         Button(
             enabled = true,
-            onClick = vm::triggerQuery,
+            onClick = vm::search,
             shape = CircleShape
         ) {
             Text("Search")
@@ -103,7 +108,7 @@ fun SearchPageScreen(
                     .wrapContentSize(Alignment.TopCenter)
                     .verticalScroll(scroll)
                     .padding(1.dp)
-                    .background(color = Color(red=0,green=100, blue = 0))
+                    .background(color = Color.White)
     ) {
         for (it in items.restaurants) {
             Row(
@@ -127,7 +132,8 @@ fun SearchPageScreen(
                         it.name, modifier = Modifier
                             .padding(3.dp)
                             .height(100.dp)
-                            .fillMaxHeight(1f)
+                            .fillMaxHeight(1f),
+                        style = itemTextStyle
                     )
                     AsyncImage(
                         model = imageUrl(it.image),
@@ -139,16 +145,18 @@ fun SearchPageScreen(
                         contentScale = ContentScale.Crop,
                     )
                 }
-                Button(
-                    onClick = { onEditPageAccessed(it.id) },
-                    shape = ButtonDefaults.shape,
-                    enabled = true,
-                    contentPadding = PaddingValues(2.dp),
-                    modifier = Modifier.wrapContentSize(Alignment.BottomEnd)
-                ) {
-                    Text(
-                        "Modify restaurant", Modifier.padding(24.dp)
-                    )
+                if(it.ownerId == userId) {
+                    Button(
+                        onClick = { onEditPageAccessed(it.id) },
+                        shape = ButtonDefaults.shape,
+                        enabled = true,
+                        contentPadding = PaddingValues(2.dp),
+                        modifier = Modifier.wrapContentSize(Alignment.BottomEnd)
+                    ) {
+                        Text(
+                            "Modify restaurant", Modifier.padding(24.dp)
+                        )
+                    }
                 }
             }
             Column(
@@ -161,6 +169,12 @@ fun SearchPageScreen(
         }
     }
 }
+// acelasi font pentru numele restaurantului si pentru produse
+private val itemTextStyle = TextStyle(
+    fontWeight = FontWeight.Bold,
+    fontFamily = FontFamily.Monospace,
+    fontSize = TextUnit(value = 3.5f, type = TextUnitType.Em)
+)
 @Composable
 fun ProductDisplayWindow(
     product: ProductDTO,
@@ -200,24 +214,12 @@ fun ProductDisplayWindow(
                 Text(
                     product.name,
                     modifier = mod.padding(end=50.dp),
-                    style = TextStyle
-                        (
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        textAlign = TextAlign.End,
-                        fontSize = TextUnit(value = 3.5f, type = TextUnitType.Em)
-                    )
+                    style = itemTextStyle.copy(textAlign = TextAlign.End)
                 )
                 Text(
                     "${product.price} RON",
                     modifier = mod.padding(end=50.dp),
-                    style = TextStyle
-                        (
-                        fontWeight = FontWeight.Bold,
-                        fontFamily = FontFamily.Monospace,
-                        textAlign = TextAlign.End,
-                        fontSize = TextUnit(value = 3.5f, type = TextUnitType.Em)
-                    )
+                    style = itemTextStyle.copy(textAlign = TextAlign.End)
                 )
                 IconButton(
                     onClick = { orderVm?.addProduct(product) },
@@ -231,7 +233,9 @@ fun ProductDisplayWindow(
     }
 }
 @Composable
-fun SearchModeMenu(selected: SearchMode, onSelect:(SearchMode)->Unit){
+fun SearchModeMenu(selected: SearchMode,
+                   onSelect:(SearchMode)->Unit,
+                   onToggleLocation: () -> Unit){
     var open by remember { mutableStateOf(false) }
     Box{
         OutlinedButton(onClick = { open = true}) {
@@ -241,7 +245,12 @@ fun SearchModeMenu(selected: SearchMode, onSelect:(SearchMode)->Unit){
                     mode ->
                     DropdownMenuItem(
                         text = { Text(mode.label) },
-                        onClick = { onSelect(mode); open=false  }
+                        onClick = {
+                            if(mode == SearchMode.LOCATION)
+                                onToggleLocation()
+                            onSelect(mode);
+                            open=false
+                        }
                     )
                 }
             }

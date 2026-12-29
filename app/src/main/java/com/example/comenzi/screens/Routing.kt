@@ -63,6 +63,7 @@ sealed interface AppDialog{
     data object None:AppDialog
     data object Logout: AppDialog
     data object ClearOrder: AppDialog
+    data object SearchLocationPicker : AppDialog
     data class OrderDetails(val order: OrderDTO): AppDialog
 }
 sealed interface Screen{
@@ -101,6 +102,8 @@ class AppViewModel(
     val screen: StateFlow<Screen> = _screen.asStateFlow()
     val username: StateFlow<String> = sessionRepo.getCurrentUsername()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),"")
+    val userId: StateFlow<Long?> = sessionRepo.getCurrentUserId()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),null)
     val showConnection: StateFlow<Boolean> = preferencesRepo.getShowConnecton()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),false)
     val alwaysRemember: StateFlow<Boolean> = preferencesRepo.getAlwaysRemember()
@@ -129,7 +132,7 @@ class AppViewModel(
         // logout doar local: uitam token-ul, fara apel in backend
         if(event == NavEvent.Logout) {
             viewModelScope.launch{
-                sessionRepo.setUserToken("","")
+                sessionRepo.setUserToken("","",null)
             }
         }
         _screen.update { it.next(event) }
@@ -217,6 +220,7 @@ fun App(modifier: Modifier= Modifier){
         .collectAsState(initial = true)
     val app: AppViewModel = koinViewModel()
     val username by app.username.collectAsState()
+    val userId by app.userId.collectAsState()
     val showConnection by app.showConnection.collectAsState()
     val alwaysRemember by app.alwaysRemember.collectAsState()
     val screen by app.screen.collectAsState()
@@ -270,7 +274,9 @@ fun App(modifier: Modifier= Modifier){
             }
             Screen.SearchPage -> {
                 SearchPageScreen(
+                    userId = userId,
                     onEditPageAccessed = { id -> app.openRestaurant(alwaysRemember,id) },
+                    onToggleLocation = { app.showDialog(AppDialog.SearchLocationPicker) },
                     vm = koinViewModel(),
                     orderVm = koinViewModel()
                 )
@@ -332,6 +338,10 @@ fun App(modifier: Modifier= Modifier){
             price = d.order.totalPrice,
             products = d.order.products,
             onDismissRequest = app::closeDialog
+        )
+        AppDialog.SearchLocationPicker -> LocationPickerDialog(
+            onDismissRequest = app::closeDialog,
+            vm = koinViewModel()
         )
     }
 }

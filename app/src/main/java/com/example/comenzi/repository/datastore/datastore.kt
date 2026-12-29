@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.comenzi.BuildConfig
@@ -27,18 +28,25 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "us
 class SessionRepository(context: Context){
     val LOGGED_IN_KEY = stringPreferencesKey(BuildConfig.LOGGED_IN_USER_KEY)
     val TOKEN_KEY = stringPreferencesKey(BuildConfig.TOKEN_KEY)
+    val USER_ID_KEY = longPreferencesKey("logged_in_user_id")
     val context: Context = context.applicationContext
-    suspend fun setUserToken(token:String, username:String){
+    suspend fun setUserToken(token:String, username:String, userId:Long?){
         context.dataStore.updateData {
             it.toMutablePreferences().also {
                 preferences -> preferences[LOGGED_IN_KEY] = username
                 preferences[TOKEN_KEY] = token
+                // la logout nu mai ramane id-ul userului vechi
+                if(userId==null) preferences.remove(USER_ID_KEY)
+                else preferences[USER_ID_KEY] = userId
             }
         }
     }
     fun getCurrentToken():Flow<String>{
         return getCurrentValue(TOKEN_KEY)
     }
+    // null = nu e nimeni logat
+    fun getCurrentUserId(): Flow<Long?> =
+        context.dataStore.data.map { preferences -> preferences[USER_ID_KEY] }
     fun getCurrentUsername(): Flow<String>{
         return getCurrentValue(LOGGED_IN_KEY)
     }

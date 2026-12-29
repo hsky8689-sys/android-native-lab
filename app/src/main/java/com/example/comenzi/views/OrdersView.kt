@@ -150,7 +150,8 @@ class PlaceOrdersViewModel(
                         0,
                         username,
                         sessionRepo.getCurrentToken().first(),
-                        0)
+                        0,
+                        sessionRepo.getCurrentUserId().first())
                     )
                 dao.save(UnsentOrder(0, dto, username))
             }

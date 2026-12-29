@@ -57,6 +57,22 @@ interface RestaurantsApi{
         @Query("page") page: Int = 0,
         @Query("size") size: Int = 10
     ): RestaurantsQueryResponse
+    // by = "name" sau "id"
+    @GET("restaurants/search")
+    suspend fun search(
+        @Query("by") by: String,
+        @Query("value") value: String,
+        @Query("page") page: Int,
+        @Query("size") size: Int
+    ): RestaurantsQueryResponse
+    @GET("restaurants/nearby")
+    suspend fun nearby(
+        @Query("latitude") latitude: Double,
+        @Query("longitude") longitude: Double,
+        @Query("radiusKm") radiusKm: Double,
+        @Query("page") page: Int,
+        @Query("size") size: Int
+    ): RestaurantsQueryResponse
 }
 interface OrdersApi{
     @GET("orders/history")

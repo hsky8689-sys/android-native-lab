@@ -4,9 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.RestaurantsRepository
+import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.RestaurantsQueryResponse
 import com.example.comenzi.service.makeDefaultRestaurantResponse
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,18 +28,27 @@ sealed interface SearchStatus{
 enum class SearchMode(val label: String, val by: String?) {
     NAME("Name", "name"),
     ID("Id", "id"),
-    LOCATION("Locațion", null),
-    USER_RESTAURANTS("My restaurants","name")
+    LOCATION("Location", null),
+    USER_RESTAURANTS("My restaurants",null)
 }
+// Piata Unirii, Cluj-Napoca
+val DEFAULT_SEARCH_LOCATION = LocationDTO(latitude = 46.7693, longitude = 23.5899)
+data class SubmittedSearch(
+    val mode: SearchMode = SearchMode.USER_RESTAURANTS,
+    val text: String = "",
+    val location: LocationDTO = DEFAULT_SEARCH_LOCATION
+)
 data class SearchUIState (
     val response: RestaurantsQueryResponse,
     val textQuery : String = "",
     val queryType: SearchMode = SearchMode.USER_RESTAURANTS,
-    val status: SearchStatus = SearchStatus.Idle
+    val status: SearchStatus = SearchStatus.Idle,
+    val submitted: SubmittedSearch = SubmittedSearch()
 );
 class SearchPageView(
     private val repo: RestaurantsRepository
 ): ViewModel(){
+    private var job: Job? = null
     private val _state = MutableStateFlow(
         SearchUIState(
             makeDefaultRestaurantResponse()
@@ -50,15 +61,47 @@ class SearchPageView(
     fun changeMode(mode: SearchMode){
         _state.update { it.copy(queryType = mode) }
     }
+    fun setLocation(dto: LocationDTO){
+        val newSubmittedSearch = _state.value.submitted.copy(location = dto)
+        _state.update { it.copy(submitted = newSubmittedSearch) }
+    }
+    fun search(){
+        val s = _state.value
+        job?.cancel()
+        _state.update { it.copy(
+            response = makeDefaultRestaurantResponse(),
+            submitted = s.submitted.copy(mode = it.queryType, text = it.textQuery),
+            status = SearchStatus.Idle
+        ) }
+        triggerQuery()
+    }
     fun triggerQuery(){
         if(_state.value.status != SearchStatus.Loading && !_state.value.response.last){
             _state.update { it.copy(status= SearchStatus.Loading) }
-            viewModelScope.launch {
+            job = viewModelScope.launch {
                 val result = try{
-                    val found = repo.userRestaurants(
-                        page=_state.value.response.page+1,
-                        size = _state.value.response.size
-                    )
+                    val submitted = _state.value.submitted
+                    val found = when(submitted.mode) {
+                        SearchMode.USER_RESTAURANTS ->
+                            repo.userRestaurants(
+                                page = _state.value.response.page + 1,
+                                size = _state.value.response.size
+                            )
+                        SearchMode.ID -> repo.search(
+                            "id",
+                            submitted.text,
+                            _state.value.response.page+1,
+                            _state.value.response.size)
+                        SearchMode.LOCATION -> repo.nearby(point=_state.value.submitted.location,
+                                                    radiusKm = 100.0,
+                                                    page = _state.value.response.page+1,
+                                                    size = _state.value.response.size)
+                        SearchMode.NAME -> repo.search(
+                            "name",
+                            submitted.text,
+                            _state.value.response.page+1,
+                            _state.value.response.size)
+                    }
                     _state.update {
                         it.copy(response = found.copy(restaurants = it.response.restaurants + found.restaurants))
                     }

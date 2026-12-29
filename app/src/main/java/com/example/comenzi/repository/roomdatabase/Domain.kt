@@ -30,7 +30,9 @@ class User(
     @PrimaryKey(autoGenerate = true) val uid:Int,
     @ColumnInfo(name = "username") val username:String,
     @ColumnInfo(name = "jwt") val jwt:String,
-    @ColumnInfo(name = "showAtLogin", defaultValue = 1.toString())val show: Int
+    @ColumnInfo(name = "showAtLogin", defaultValue = 1.toString())val show: Int,
+    // id-ul din backend; uid e doar id-ul local din Room
+    @ColumnInfo(name = "userId") val userId: Long?
 )
 
 @Dao
@@ -124,7 +126,7 @@ interface ProductDao {
 }
 @Database(
     entities = [User::class, Product::class, SavedRestaurant::class, UnsentOrder::class],
-    version = 4,
+    version = 5,
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

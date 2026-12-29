@@ -23,8 +23,13 @@ val THIRD_MIGRATION : Migration = object : Migration(3,4){
         db.execSQL("ALTER TABLE `Users` ADD COLUMN `showAtLogin` BOOLEAN DEFAULT TRUE")
     }
 }
+val FOURTH_MIGRATION : Migration = object : Migration(4,5){
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `users` ADD COLUMN `userId` INTEGER")
+    }
+}
 fun getMigrations(): Array<Migration> {
     //si cate os mai pune idk
-    return listOf(FIRST_MIGRATION,SECOND_MIGRATION).map { it }
+    return listOf(FIRST_MIGRATION,SECOND_MIGRATION,FOURTH_MIGRATION).map { it }
                                   .toTypedArray();
 }

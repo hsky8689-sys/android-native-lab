@@ -101,7 +101,7 @@ fun PlaceOrderScreen(
             }
             androidx.compose.material3.Button(
                 enabled = true,
-                onClick = onClear
+                onClick = { if(vm.canSubmit()) onClear()}
             ) {
                 Text("Clear order")
             }

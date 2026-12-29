@@ -1,6 +1,7 @@
 package com.example.comenzi.repository
 
 import androidx.room.Index
+import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.AuthApi
 import com.example.comenzi.service.LoginRequest
 import com.example.comenzi.service.OrderDTO
@@ -19,14 +20,14 @@ import com.example.comenzi.service.SignupRequest
 import com.example.comenzi.service.SingleRestaurantResponse
 import com.example.comenzi.service.makeDefaultProductImageResponse
 import com.example.comenzi.service.makeDefaultProductStandardResponse
-import com.example.comenzi.service.makeDefaultRestaurantResponse
 import okhttp3.MultipartBody
 import retrofit2.HttpException
 import retrofit2.http.Multipart
 
 class InvalidCredentialsException: Exception("Wrong credentials")
+data class LoggedUser(val jwt:String,val id:Long?)
 interface AuthRepository{
-    suspend fun login(username:String,password: String):String
+    suspend fun login(username:String,password: String): LoggedUser
     suspend fun signup(username: String,password: String,email: String)
 }
 interface ProductsRepository{
@@ -40,10 +41,8 @@ interface RestaurantsRepository {
     suspend fun editRestaurant(dto: RestaurantDTO): RestaurantResponse
     suspend fun firstOwned(): RestaurantDTO?
     suspend fun userRestaurants(page:Int?,size:Int?): RestaurantsQueryResponse;
-    /*RESTU TODO
-    suspend fun searchRestaurants()
-    suspend fun editRestaurantImage()
-    suspend fun addRestaurant(dto: RestaurantDTO)*/
+    suspend fun search(by:String,value:String,page:Int,size:Int): RestaurantsQueryResponse
+    suspend fun nearby(point: LocationDTO,radiusKm:Double,page:Int,size:Int): RestaurantsQueryResponse
 }
 interface OrdersRepository{
     suspend fun history(page:Int=0,size:Int=10): OrderHistoryResponse
@@ -115,16 +114,28 @@ class HttpRestaurantsRepository(private val api: RestaurantsApi): RestaurantsRep
             return api.ownedByMe(page = page!!,size = size!!)
         }catch (e: HttpException){
             if(e.code()==404)throw InvalidCredentialsException()
+            throw e
         }
-        return makeDefaultRestaurantResponse();
     }
+    // erorile merg mai departe, le trateaza ViewModel-ul
+    override suspend fun search(by:String,value:String,page:Int,size:Int): RestaurantsQueryResponse =
+        api.search(by = by,value = value,page = page,size = size)
+
+    override suspend fun nearby(point: LocationDTO,radiusKm:Double,page:Int,size:Int): RestaurantsQueryResponse =
+        api.nearby(
+            latitude = point.latitude,
+            longitude = point.longitude,
+            radiusKm = radiusKm,
+            page = page,
+            size = size
+        )
 }
 class HttpAuthRepository(private val api: AuthApi):
     AuthRepository{
-    override suspend fun login(username: String, password: String):String {
+    override suspend fun login(username: String, password: String): LoggedUser {
         try{
             val res = api.login(LoginRequest(username, password))
-            return res.jwt?:error("Bad credentials")
+            return LoggedUser(jwt = res.jwt?:error("Bad credentials"), id = res.id)
         }catch (e: HttpException){
             if(e.code()==404)throw InvalidCredentialsException()
             throw e
