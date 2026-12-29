@@ -118,7 +118,7 @@ fun OrderDataDialog(
                 horizontalAlignment = Alignment.Start
             ){
                 products.forEach {
-                        it->ProductDisplayWindow(it)
+                        it->ProductDisplayWindow(it,add=false)
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth()

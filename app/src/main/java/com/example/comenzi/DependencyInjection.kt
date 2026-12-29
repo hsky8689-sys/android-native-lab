@@ -47,6 +47,7 @@ val appModule = module {
     viewModelOf(::UserSettingsViewModel)
     viewModel{
         SearchPageView(
+            get(),
             get()
         )
     }

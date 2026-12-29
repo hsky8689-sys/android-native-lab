@@ -33,14 +33,6 @@ fun SettingsScreen(
 ){
     val state by vm.state.collectAsState()
     val status = state.status
-    /*
-    val askPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> /* true = a acceptat */ }
-
-// când userul pornește switch-ul:
-    if (Build.VERSION.SDK_INT >= 33)
-        askPermission.launch(Manifest.permission.POST_NOTIFICATIONS)*/
     Column(
         modifier = Modifier
             .fillMaxSize()

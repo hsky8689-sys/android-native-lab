@@ -21,6 +21,8 @@ import com.example.comenzi.service.newLocal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -57,9 +59,15 @@ class PlaceOrdersViewModel(
     // init sta dupa proprietati: in Kotlin se executa in ordinea in care sunt scrise
     init {
         viewModelScope.launch {
-            username = sessionRepo.getCurrentUsername().first()
-            val savedOrder = dao.getOwnerPendingOrder(owner = username).first()
-            setOrder(savedOrder ?: defaultOrder)
+            // la fiecare schimbare de cont: golim cosul vechi, apoi il incarcam pe al contului nou
+            // distinctUntilChanged: DataStore emite si cand se schimba o setare, nu doar userul
+            sessionRepo.getCurrentUsername().distinctUntilChanged().collectLatest { newUsername ->
+                username = newUsername
+                _state.update { it.copy(status = PlaceOrderState.Idle) }
+                setOrder(defaultOrder)
+                val savedOrder = dao.getOwnerPendingOrder(owner = newUsername).first()
+                setOrder(savedOrder ?: defaultOrder)
+            }
         }
     }
     // singurul loc in care se schimba comanda, ca ecranul sa vada mereu ultima varianta
@@ -115,6 +123,7 @@ class PlaceOrdersViewModel(
     fun onSubmit(){
         if(!canSubmit())return
         _state.update { it.copy(status = PlaceOrderState.Loading) }
+        val owner = username    // contul care trimite comanda
         viewModelScope.launch {
         val result: PlaceOrderState =
         try {
@@ -130,7 +139,8 @@ class PlaceOrdersViewModel(
                 }
                 else {
                     notifier.show(7,"Success","Your order has been succesfully placed")
-                    setOrder(defaultOrder)
+                    dao.deleteOrder(owner)      // altfel ar reaparea la urmatorul login
+                    if(owner == username) setOrder(defaultOrder)
                     PlaceOrderState.Placed
                 }
             } catch (e: InvalidCredentialsException){
@@ -143,6 +153,8 @@ class PlaceOrdersViewModel(
                     notifier.show(6,"Warning","Could not reach the servers", NotificationIcon.ERROR)
                     PlaceOrderState.Error("Could not reach backend due to error "+e.message.toString())
             }
+            // s-a schimbat contul intre timp: nu atingem cosul celui nou
+            if(owner != username) return@launch
             _state.update { it.copy(status=result) }
             if(result!= PlaceOrderState.Placed) {
                 if(userDao.getByUsername(username)==null)

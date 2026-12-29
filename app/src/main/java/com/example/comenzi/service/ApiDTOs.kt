@@ -108,6 +108,11 @@ fun makeDefaultRestaurantResponse(): RestaurantsQueryResponse =
                              totalPages = 0,
                              totalElements = 0,
                              last = false)
+fun makeDefaultOrderHistoryResponse(): OrderHistoryResponse =
+    OrderHistoryResponse(orders = emptyList(),
+                         page = 0,
+                         totalPages = 0,
+                        last = false)
 data class OrdersQueryResponse(
     override val message: String,
     val orders:List<RestaurantDTO>,

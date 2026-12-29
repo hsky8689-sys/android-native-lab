@@ -7,6 +7,8 @@ import com.example.comenzi.repository.datastore.SessionRepository
 import com.example.comenzi.service.NotificationIcon
 import com.example.comenzi.service.Notifier
 import com.example.comenzi.service.OrderHistoryResponse
+import com.example.comenzi.service.makeDefaultOrderHistoryResponse
+import com.example.comenzi.service.makeDefaultRestaurantResponse
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -40,7 +42,7 @@ class OrderHistoryView(
     }
     val status = _state.asStateFlow()
     fun onRefresh(){
-        _state.update { it.copy(status = OrderHistoryState.Loading) }
+        _state.update { it.copy(status = OrderHistoryState.Loading, content = makeDefaultOrderHistoryResponse()) }
         viewModelScope.launch {
             val result = try {
                 currentPage = 0

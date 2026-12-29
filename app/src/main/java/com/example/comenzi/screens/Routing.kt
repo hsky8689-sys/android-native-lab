@@ -4,16 +4,20 @@ import android.annotation.SuppressLint
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.annotation.RequiresExtension
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -23,10 +27,10 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingBag
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -95,7 +99,7 @@ class AppViewModel(
     private val sessionRepo: SessionRepository,
     private val restaurantsRepo: RestaurantsRepository,
     val restaurantDao: RestaurantDao,
-    preferencesRepo: UserPreferencesRepository,
+    val preferencesRepo: UserPreferencesRepository,
     private val ordersRepo: OrdersRepository
 ): ViewModel(){
     private val _screen = MutableStateFlow<Screen>(Screen.Login);
@@ -211,6 +215,16 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
         else -> this
     }
 }
+//sa stim in ce ordine punem paginile la sliding-ul
+//de la schimbari de ecrane
+private fun Screen.order() = when (this) {
+    Screen.Login -> 0
+    Screen.SearchPage -> 1
+    is Screen.EditRestaurant -> 2
+    Screen.OrderHistory -> 3
+    Screen.PlaceOrder -> 4
+    Screen.SettingsPage -> 5
+}
 @SuppressLint("ViewModelConstructorInComposable")
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
 @Composable
@@ -237,60 +251,77 @@ fun App(modifier: Modifier= Modifier){
             ) {
                 Spacer(Modifier.height(80.dp))
             }
-            FloatingActionButton(
+            val orderVm: PlaceOrdersViewModel = koinViewModel()
+            val order by orderVm.order.collectAsState()
+            MyOrderButton(
+                expanded = screen == Screen.PlaceOrder,
+                // remember(order): totalul se recalculeaza doar cand se schimba comanda
+                totalPrice = remember(order) { orderVm.getOrderPrice() },
                 onClick = { app.send(NavEvent.GoToOrder) },
                 modifier = Modifier.align(Alignment.BottomEnd)
                                    .padding(16.dp)
-                                   .size(70.dp)
                                    .zIndex(10f)
-            ) {
-                Column(
-                    modifier = Modifier.wrapContentSize(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(Icons.Filled.ShoppingBag, contentDescription = "View order")
-                    Text("My order")
-                }
-            }
+            )
         }
-        when(val s = screen){
-            Screen.Login -> {
-                LoginScreen(
-                    onLoggedIn = { app.send(NavEvent.LoggedIn) },
-                    vm = koinViewModel ()
-                )
-            }
-            is Screen.EditRestaurant -> {
-                RestaurantEditScreen(
-                    restaurant = s.restaurant
-                )
-            }
-            Screen.OrderHistory -> {
-                HistoryScreen(
-                    vm = koinViewModel(),
-                    onOrderClick = app::showOrder
-                )
-            }
-            Screen.SearchPage -> {
-                SearchPageScreen(
-                    userId = userId,
-                    onEditPageAccessed = { id -> app.openRestaurant(alwaysRemember,id) },
-                    onToggleLocation = { app.showDialog(AppDialog.SearchLocationPicker) },
-                    vm = koinViewModel(),
-                    orderVm = koinViewModel()
-                )
-            }
-            Screen.SettingsPage -> {
-                SettingsScreen(
-                    vm = koinViewModel()
-                )
-            }
-            Screen.PlaceOrder -> {
-                PlaceOrderScreen(
-                    vm = koinViewModel(),
-                    onClear = { app.showDialog(AppDialog.ClearOrder) }
-                )
+        AnimatedContent(targetState=screen,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                if(targetState== Screen.PlaceOrder){
+                    slideInVertically(tween(350)) { it } togetherWith
+                        ExitTransition.KeepUntilTransitionsFinished
+                }
+                else{
+                    val dir = if (targetState.order() > initialState.order()) AnimatedContentTransitionScope.SlideDirection.Left
+                    else AnimatedContentTransitionScope.SlideDirection.Right
+                    slideIntoContainer(dir, tween(350)) togetherWith slideOutOfContainer(dir, tween(350))
+                }
+            },
+            label="screen") { s ->
+            Surface(Modifier.fillMaxSize()) {
+                when (s) {
+                    Screen.Login -> {
+                        LoginScreen(
+                            onLoggedIn = { app.send(NavEvent.LoggedIn) },
+                            vm = koinViewModel()
+                        )
+                    }
+
+                    is Screen.EditRestaurant -> {
+                        RestaurantEditScreen(
+                            restaurant = s.restaurant
+                        )
+                    }
+
+                    Screen.OrderHistory -> {
+                        HistoryScreen(
+                            vm = koinViewModel(),
+                            onOrderClick = app::showOrder
+                        )
+                    }
+
+                    Screen.SearchPage -> {
+                        SearchPageScreen(
+                            userId = userId,
+                            onEditPageAccessed = { id -> app.openRestaurant(alwaysRemember, id) },
+                            onToggleLocation = { app.showDialog(AppDialog.SearchLocationPicker) },
+                            vm = koinViewModel(),
+                            orderVm = koinViewModel()
+                        )
+                    }
+
+                    Screen.SettingsPage -> {
+                        SettingsScreen(
+                            vm = koinViewModel()
+                        )
+                    }
+
+                    Screen.PlaceOrder -> {
+                        PlaceOrderScreen(
+                            vm = koinViewModel(),
+                            onClear = { app.showDialog(AppDialog.ClearOrder) }
+                        )
+                    }
+                }
             }
         }
         val textModifier = remember {

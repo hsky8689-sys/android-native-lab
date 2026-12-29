@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.RestaurantsRepository
+import com.example.comenzi.repository.datastore.SessionRepository
 import com.example.comenzi.service.LocationDTO
 import com.example.comenzi.service.RestaurantsQueryResponse
 import com.example.comenzi.service.makeDefaultRestaurantResponse
@@ -11,6 +12,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import okio.IOException
@@ -46,7 +49,8 @@ data class SearchUIState (
     val submitted: SubmittedSearch = SubmittedSearch()
 );
 class SearchPageView(
-    private val repo: RestaurantsRepository
+    private val repo: RestaurantsRepository,
+    private val sessionRepo: SessionRepository
 ): ViewModel(){
     private var job: Job? = null
     private val _state = MutableStateFlow(
@@ -55,6 +59,18 @@ class SearchPageView(
         )
     )
     val state = _state.asStateFlow()
+    init {
+        // username gol = logout: uitam cautarea, ca urmatorul cont sa nu vada lista celui vechi
+        viewModelScope.launch {
+            sessionRepo.getCurrentUsername()
+                .distinctUntilChanged()
+                .filter { it.isEmpty() }
+                .collect {
+                    job?.cancel()
+                    _state.value = SearchUIState(makeDefaultRestaurantResponse())
+                }
+        }
+    }
     fun changeQueryText(query: String){
         _state.update { it.copy(textQuery = query) }
     }

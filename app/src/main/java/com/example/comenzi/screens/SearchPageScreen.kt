@@ -1,6 +1,11 @@
 package com.example.comenzi.screens
 
 import android.hardware.camera2.params.ColorSpaceProfiles
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,6 +70,9 @@ fun SearchPageScreen(
     vm: SearchPageView,
     orderVm: PlaceOrdersViewModel
 ){
+    LaunchedEffect(Unit) {
+        vm.triggerQuery()
+    }
     val searchState by vm.state.collectAsState()
     val scroll = rememberScrollState()
     ShakeDetector { vm.refresh() }
@@ -103,6 +111,12 @@ fun SearchPageScreen(
             Text("Search")
         }
     }
+    AnimatedVisibility(
+        visible = items.restaurants.isNotEmpty(),
+        enter = slideInVertically(tween(450))
+        { minOf(it,400) }+ fadeIn(tween(300)),
+        exit = ExitTransition.None
+    ){
     Column(
         modifier = Modifier
                     .weight(1f)
@@ -147,7 +161,7 @@ fun SearchPageScreen(
                         contentScale = ContentScale.Crop,
                     )
                 }
-                if(it.ownerId == userId) {
+                if (it.ownerId == userId) {
                     Button(
                         onClick = { onEditPageAccessed(it.id) },
                         shape = ButtonDefaults.shape,
@@ -165,9 +179,10 @@ fun SearchPageScreen(
 
             ) {
                 for (product in it.products)
-                    ProductDisplayWindow(product, orderVm)
+                    ProductDisplayWindow(product, orderVm,true)
                 }
             }
+          }
         }
     }
 }
@@ -180,7 +195,8 @@ private val itemTextStyle = TextStyle(
 @Composable
 fun ProductDisplayWindow(
     product: ProductDTO,
-    orderVm: PlaceOrdersViewModel?=null
+    orderVm: PlaceOrdersViewModel?=null,
+    add: Boolean = false
 ){
     Row(
         modifier = Modifier.padding(10.dp)
@@ -200,9 +216,10 @@ fun ProductDisplayWindow(
             alignment = Alignment.CenterStart,
             contentScale = ContentScale.FillBounds,
         )
-        Column(
+        Row(
             modifier = Modifier.wrapContentSize(Alignment.Center),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalArrangement = Arrangement.Center
+            //horizontalAlignment = Alignment.CenterHorizontally
         ) {
             val mod = Modifier
                 .wrapContentSize(Alignment.TopCenter)
@@ -223,12 +240,13 @@ fun ProductDisplayWindow(
                     modifier = mod.padding(end=50.dp),
                     style = itemTextStyle.copy(textAlign = TextAlign.End)
                 )
-                IconButton(
-                    onClick = { orderVm?.addProduct(product) },
-                    enabled = true,
-                    modifier = Modifier.wrapContentWidth(Alignment.End)
-                ) {
-                    Text("+")
+                if(add) {
+                    IconButton(
+                        onClick = { orderVm?.addProduct(product) },
+                        enabled = true,
+                    ) {
+                        Text("+")
+                    }
                 }
             }
         }

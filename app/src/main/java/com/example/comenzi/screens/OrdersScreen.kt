@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -37,14 +37,6 @@ fun PlaceOrderScreen(
     val state by vm.state.collectAsState()
     val order = state.dto
     val scroll = rememberScrollState()
-    val mod = remember {
-        Modifier
-            .wrapContentSize(Alignment.TopCenter)
-            .padding(3.dp)
-            .height(30.dp)
-            .fillMaxWidth()
-            .fillMaxHeight(1f)
-    }
     Column(
         modifier = Modifier.wrapContentSize()
             .fillMaxWidth()
@@ -105,10 +97,8 @@ fun PlaceOrderScreen(
             ) {
                 Text("Clear order")
             }
-            Text(
-                text = "Total price:${vm.getOrderPrice()} RON",
-                modifier = mod
-            )
         }
+        // loc liber, ca butonul "My order" sa nu acopere butoanele de mai sus
+        Spacer(Modifier.height(130.dp))
     }
 }
