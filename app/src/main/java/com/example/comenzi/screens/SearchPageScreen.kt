@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.TextUnitType
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.example.comenzi.service.ProductDTO
+import com.example.comenzi.service.ShakeDetector
 import com.example.comenzi.views.PlaceOrdersViewModel
 import com.example.comenzi.views.SearchMode
 import com.example.comenzi.views.SearchPageView
@@ -66,6 +67,7 @@ fun SearchPageScreen(
 ){
     val searchState by vm.state.collectAsState()
     val scroll = rememberScrollState()
+    ShakeDetector { vm.refresh() }
     val nearEnd by remember {
         derivedStateOf {
             scroll.value >= scroll.maxValue - 400

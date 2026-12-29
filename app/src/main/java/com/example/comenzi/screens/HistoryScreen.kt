@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.comenzi.service.OrderDTO
+import com.example.comenzi.service.ShakeDetector
 import com.example.comenzi.views.OrderHistoryView
 
 @Composable
@@ -29,6 +30,7 @@ fun HistoryScreen(
 ){
     val scroll = rememberScrollState()
     val state by vm.status.collectAsState()
+    ShakeDetector { vm.onRefresh() }
     LaunchedEffect(vm) {
         vm.onRefresh()
     }

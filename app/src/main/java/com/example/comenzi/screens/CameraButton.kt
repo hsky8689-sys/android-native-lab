@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import com.example.comenzi.service.ShakeDetector
 import java.io.File
 
 fun newPhotoUri(context: Context): Uri{

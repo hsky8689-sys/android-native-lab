@@ -75,6 +75,13 @@ class SearchPageView(
         ) }
         triggerQuery()
     }
+    fun refresh(){
+        job?.cancel()
+        _state.update {
+            it.copy(response = makeDefaultRestaurantResponse(), status = SearchStatus.Idle)
+        }
+        triggerQuery()
+    }
     fun triggerQuery(){
         if(_state.value.status != SearchStatus.Loading && !_state.value.response.last){
             _state.update { it.copy(status= SearchStatus.Loading) }
