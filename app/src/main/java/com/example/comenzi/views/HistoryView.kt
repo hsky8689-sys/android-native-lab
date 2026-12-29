@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -31,18 +30,9 @@ class OrderHistoryView(
     private val notifier: Notifier by inject()
     private var pageSize:Int = 10
     private var currentPage:Int = 0
-    init{
-        runBlocking {
-            try {
-                content = ordersRepo.history(pageSize, currentPage)
-            }catch (e: Exception){
-                notifier.show(9,"Error","Refresh history page to fetch data", NotificationIcon.ERROR)
-                content = OrderHistoryResponse(emptyList(),0,0,true)
-            }
-        }
-    }
-    private var content: OrderHistoryResponse
-    private val _state = MutableStateFlow(OrderHistoryUIState(content))
+    private val _state = MutableStateFlow(
+        OrderHistoryUIState(OrderHistoryResponse(emptyList(), 0, 0, true))
+    )
     fun setPageSize(newSize:Int){
         pageSize = newSize
         currentPage--

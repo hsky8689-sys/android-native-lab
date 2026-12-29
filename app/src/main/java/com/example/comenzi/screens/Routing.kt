@@ -40,13 +40,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.comenzi.repository.OrdersRepository
 import com.example.comenzi.repository.RestaurantsRepository
 import com.example.comenzi.repository.datastore.SessionRepository
 import com.example.comenzi.repository.datastore.UserPreferencesRepository
 import com.example.comenzi.repository.roomdatabase.RestaurantDao
+import com.example.comenzi.service.OrderDTO
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.networkStatus
-import com.example.comenzi.views.DropDownViewModel
+import com.example.comenzi.views.PlaceOrdersViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,6 +59,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
+sealed interface AppDialog{
+    data object None:AppDialog
+    data object Logout: AppDialog
+    data object ClearOrder: AppDialog
+    data class OrderDetails(val order: OrderDTO): AppDialog
+}
 sealed interface Screen{
     data object Login: Screen
     data object OrderHistory: Screen
@@ -86,7 +94,8 @@ class AppViewModel(
     private val sessionRepo: SessionRepository,
     private val restaurantsRepo: RestaurantsRepository,
     val restaurantDao: RestaurantDao,
-    preferencesRepo: UserPreferencesRepository
+    preferencesRepo: UserPreferencesRepository,
+    private val ordersRepo: OrdersRepository
 ): ViewModel(){
     private val _screen = MutableStateFlow<Screen>(Screen.Login);
     val screen: StateFlow<Screen> = _screen.asStateFlow()
@@ -100,7 +109,22 @@ class AppViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000),true)
     val displayNotifications: StateFlow<Boolean> = preferencesRepo.getNotifications()
         .stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),false)
-
+    private val _dialog = MutableStateFlow<AppDialog>(AppDialog.None)
+    val dialog = _dialog.asStateFlow()
+    fun showDialog(d: AppDialog) { _dialog.value = d }
+    fun closeDialog() { showDialog(AppDialog.None) }
+    fun showOrder(order: OrderDTO){
+        if(screen.value != Screen.OrderHistory)return
+        showDialog(AppDialog.OrderDetails(order))
+        val id = order.id ?: return
+        viewModelScope.launch {
+            val details = ordersRepo.getOrderDetaios(id).order ?: return@launch
+            _dialog.update {
+                if (it is AppDialog.OrderDetails && it.order.id == id) AppDialog.OrderDetails(details)
+                else it
+            }
+        }
+    }
     fun send(event: NavEvent){
         // logout doar local: uitam token-ul, fara apel in backend
         if(event == NavEvent.Logout) {
@@ -241,7 +265,7 @@ fun App(modifier: Modifier= Modifier){
             Screen.OrderHistory -> {
                 HistoryScreen(
                     vm = koinViewModel(),
-                    dropDownVm = koinViewModel()
+                    onOrderClick = app::showOrder
                 )
             }
             Screen.SearchPage -> {
@@ -258,7 +282,8 @@ fun App(modifier: Modifier= Modifier){
             }
             Screen.PlaceOrder -> {
                 PlaceOrderScreen(
-                    vm = koinViewModel()
+                    vm = koinViewModel(),
+                    onClear = { app.showDialog(AppDialog.ClearOrder) }
                 )
             }
         }
@@ -277,7 +302,37 @@ fun App(modifier: Modifier= Modifier){
     }
     // bara apare doar daca esti logat (orice ecran in afara de Login)
     if(screen !is Screen.Login)
-        AppNavBar(screen = screen, onEvent = app::send)
+        AppNavBar(screen = screen, onEvent = {
+            // logout-ul cere intai confirmare
+            if (it == NavEvent.Logout) app.showDialog(AppDialog.Logout)
+            else app.send(it)
+        })
+    }
+    val dialog by app.dialog.collectAsState()
+    when(val d = dialog){
+        AppDialog.None -> {}
+        AppDialog.Logout -> CustomAlertDialog(
+            onDismissRequest = app::closeDialog,
+            onConfirmation = { app.closeDialog();app.send(NavEvent.Logout) },
+            dialogTitle = "Logout",
+            dialogText = "Are you sure you want to log out?",
+            icon = Icons.AutoMirrored.Filled.Logout
+        )
+        AppDialog.ClearOrder -> {
+            val orderVm: PlaceOrdersViewModel = koinViewModel()
+            CustomAlertDialog(
+                onDismissRequest = app::closeDialog,
+                onConfirmation = { orderVm.clearOrder();app.closeDialog() },
+                dialogTitle = "Clear order",
+                dialogText = "Are you sure you want to clear the order?",
+                icon = Icons.Filled.ShoppingBag
+            )
+        }
+        is AppDialog.OrderDetails -> OrderDataDialog(
+            price = d.order.totalPrice,
+            products = d.order.products,
+            onDismissRequest = app::closeDialog
+        )
     }
 }
 

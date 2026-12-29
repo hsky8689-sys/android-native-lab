@@ -31,7 +31,8 @@ import com.example.comenzi.views.PlaceOrdersViewModel
 @RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
 @Composable
 fun PlaceOrderScreen(
-    vm: PlaceOrdersViewModel
+    vm: PlaceOrdersViewModel,
+    onClear: () -> Unit
 ) {
     val state by vm.state.collectAsState()
     val order = state.dto
@@ -100,7 +101,7 @@ fun PlaceOrderScreen(
             }
             androidx.compose.material3.Button(
                 enabled = true,
-                onClick = vm::clearOrder
+                onClick = onClear
             ) {
                 Text("Clear order")
             }
