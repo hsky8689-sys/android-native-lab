@@ -85,10 +85,6 @@ interface ProductsApi{
         @Part file: MultipartBody.Part
     ): ProductResponse.ProductImageResponse//!!?? Query ala...
 }
-/*object Session{
-    var token:String? = null
-    var username:String? = null
-}*/
 private val PUBLIC_PATHS = setOf("/users/login", "/users/signup")
 class AuthInterceptor(private val session: SessionRepository) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {

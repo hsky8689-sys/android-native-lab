@@ -15,9 +15,11 @@ import com.example.comenzi.screens.AppViewModel
 import com.example.comenzi.service.Network
 import com.example.comenzi.service.Notifier
 import com.example.comenzi.service.PhotoReader
+import com.example.comenzi.views.DropDownViewModel
 import com.example.comenzi.views.EditProductViewModel
 import com.example.comenzi.views.EditRestaurantViewModel
 import com.example.comenzi.views.LoginViewModel
+import com.example.comenzi.views.OrderHistoryView
 import com.example.comenzi.views.PlaceOrdersViewModel
 import com.example.comenzi.views.SearchPageView
 import com.example.comenzi.views.UserSettingsViewModel
@@ -81,6 +83,19 @@ val appModule = module {
                                 get(),
                           get(),
                         get()
+        )
+    }
+    single {
+
+    }
+    viewModel{
+        OrderHistoryView(
+            get()
+        )
+    }
+    viewModel{
+        DropDownViewModel(
+            emptyList()
         )
     }
 }

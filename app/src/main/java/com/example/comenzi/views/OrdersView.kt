@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.annotation.RequiresExtension
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.FtsOptions
 import com.example.comenzi.repository.InvalidCredentialsException
 import com.example.comenzi.repository.OrdersRepository
 import com.example.comenzi.repository.datastore.SessionRepository
@@ -19,7 +18,6 @@ import com.example.comenzi.service.OrderDTO
 import com.example.comenzi.service.ProductDTO
 import com.example.comenzi.service.newIdempotencyKey
 import com.example.comenzi.service.newLocal
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,11 +26,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okio.IOException
-import org.koin.core.Koin
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import java.util.Date
-import kotlin.collections.sumOf
 
 sealed interface PlaceOrderState
 {

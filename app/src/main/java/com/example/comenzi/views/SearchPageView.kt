@@ -23,9 +23,17 @@ sealed interface SearchStatus{
 // in mare parte dat de raspunsul
 //primit din backend(avem acolo toate detaliile,
 //nr de pagini,pagina curenta,daca e ultima etc..)
+enum class SearchMode(val label: String, val by: String?) {
+    NAME("Name", "name"),
+    ID("Id", "id"),
+    LOCATION("Locațion", null),
+    USER_RESTAURANTS("My restaurants","name")
+}
 data class SearchUIState (
-  val response: RestaurantsQueryResponse,
-  val status: SearchStatus = SearchStatus.Idle
+    val response: RestaurantsQueryResponse,
+    val textQuery : String = "",
+    val queryType: SearchMode = SearchMode.USER_RESTAURANTS,
+    val status: SearchStatus = SearchStatus.Idle
 );
 class SearchPageView(
     private val repo: RestaurantsRepository
@@ -36,6 +44,12 @@ class SearchPageView(
         )
     )
     val state = _state.asStateFlow()
+    fun changeQueryText(query: String){
+        _state.update { it.copy(textQuery = query) }
+    }
+    fun changeMode(mode: SearchMode){
+        _state.update { it.copy(queryType = mode) }
+    }
     fun triggerQuery(){
         if(_state.value.status != SearchStatus.Loading && !_state.value.response.last){
             _state.update { it.copy(status= SearchStatus.Loading) }

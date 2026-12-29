@@ -1,6 +1,9 @@
 package com.example.comenzi.screens
 
+import android.annotation.SuppressLint
+import android.os.Build
 import androidx.activity.compose.BackHandler
+import androidx.annotation.RequiresExtension
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +34,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -44,6 +46,7 @@ import com.example.comenzi.repository.datastore.UserPreferencesRepository
 import com.example.comenzi.repository.roomdatabase.RestaurantDao
 import com.example.comenzi.service.RestaurantDTO
 import com.example.comenzi.service.networkStatus
+import com.example.comenzi.views.DropDownViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -181,6 +184,8 @@ fun Screen.nextOnScreen(event: NavEvent): Screen = when(this){
         else -> this
     }
 }
+@SuppressLint("ViewModelConstructorInComposable")
+@RequiresExtension(extension = Build.VERSION_CODES.S, version = 7)
 @Composable
 fun App(modifier: Modifier= Modifier){
     val context = LocalContext.current
@@ -234,7 +239,10 @@ fun App(modifier: Modifier= Modifier){
                 )
             }
             Screen.OrderHistory -> {
-                HistoryScreen()
+                HistoryScreen(
+                    vm = koinViewModel(),
+                    dropDownVm = koinViewModel()
+                )
             }
             Screen.SearchPage -> {
                 SearchPageScreen(
@@ -290,7 +298,7 @@ fun AppNavBar(screen: Screen, onEvent: (NavEvent) -> Unit){
             label = { Text("History") }
         )
         NavigationBarItem(
-            selected = false,
+            selected = screen is Screen.SettingsPage,
             onClick = { onEvent(NavEvent.GoToSettings) },
             icon = { Icon(Icons.Filled.Settings, contentDescription = null) },
             label = { Text("Settings") }
